@@ -160,7 +160,7 @@ import { LocalMusic, DownloadTrack } from '../services/LocalMusic';
 import { SongListView } from '../components/SongListView';
 import { AmbientBackdrop, CustomWallpaperLayer, normalizeBgMode } from '../components/AmbientBackdrop';
 import { HandoffIsland } from '../components/HandoffIsland';
-import { INK, TEXT, MUTED, ACCENT, ON_ACCENT, platformName, devicePlatformName } from '../components/Theme';
+import { INK, TEXT, MUTED, ACCENT, ON_ACCENT, accentTint, accentColorHex, setAccentColor, platformName, devicePlatformName } from '../components/Theme';
 
 // 应用装配与用户动作；可见界面全部原生。
 interface PlaybackSnapshot { explicit?: boolean; song: Song; queue: Song[]; positionMs: number; playing: boolean; }
@@ -472,6 +472,8 @@ struct Index {
   @State private pageBgScale: number = 1.0;
   @State private pageBgImage: string = '';
   @State @Watch('applyAppearance') private appearance: string = 'system';
+  // 强调色（外观与背景 → 强调色）：空串 = 默认 #0079FF；强调色底固定白字。
+  @State private accentColor: string = '';
   private readonly nativeExquisiteMaterial: boolean = isNativeExquisiteDevice();
   @State private boostImmersive: boolean = false;
   @State private bluetoothCarLyricsEnabled: boolean = false;
@@ -2636,6 +2638,9 @@ struct Index {
       const appearance = this.settings['lxmine_appearance'];
       this.appearance = typeof appearance === 'string' && ['dark', 'light', 'system'].includes(appearance) ? appearance : 'system';
       this.applyAppearance();
+      const accent = this.settings['lxmine_accent_color'];
+      this.accentColor = typeof accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(accent) ? accent : '';
+      setAccentColor(this.accentColor || null);
       this.lyricPrefs = lyricPreferences(JSON.stringify(this.settings['lxmine_lyrics'] ?? {}));
       this.updateStageTranslations();
       this.resumeOnStartup = this.settings['lxmine_resume_on_startup'] === true;
@@ -2880,6 +2885,7 @@ struct Index {
         this.settings['lxmine_island_prefs'] = islandPrefsObj;
         this.settings['lxmine_home_platform']=this.homePlatform;
         this.settings['lxmine_appearance'] = this.appearance;
+        this.settings['lxmine_accent_color'] = this.accentColor;
         this.settings['lxmine_boost_immersive'] = this.boostImmersive;
         this.settings['lxmine_bt_car_lyrics'] = this.bluetoothCarLyricsEnabled;
         this.settings['lxmine_bt_car_lyrics_mode'] = this.bluetoothCarLyricsMode;
@@ -5655,7 +5661,7 @@ struct Index {
                 Button('取消屏蔽')
                   .attributeModifier(musicButtonPress)
                   .height(32).padding({ left: 12, right: 12 })
-                  .fontSize(12).fontColor(ACCENT).backgroundColor('#2064D2FF').borderRadius(16)
+                  .fontSize(12).fontColor(ACCENT).backgroundColor(accentTint('20')).borderRadius(16)
                   .onClick(() => this.unblockArtist(artist))
               }.width('100%').padding({ left: 16, right: 14, top: 12, bottom: 12 })
                 .backgroundColor($r('app.color.card_surface')).borderRadius(16)
@@ -6158,8 +6164,8 @@ struct Index {
       }
       .padding({ left: split ? 15 : 12, right: split ? 15 : 12, top: split ? 6 : 5, bottom: split ? 6 : 5 })
       .borderRadius(999)
-      .backgroundColor('#2264D2FF')
-      .border({ width: 0.6, color: '#5564D2FF' })
+      .backgroundColor(accentTint('22'))
+      .border({ width: 0.6, color: accentTint('55') })
 
       Column({ space: split ? 8 : 5 }) {
         Text(this.roamMode && this.selected ? this.selected.name : '随心听无线电台')
@@ -6176,7 +6182,7 @@ struct Index {
         Button({ type: ButtonType.Circle }) {
           Image(this.roamMode && this.selected ? $r('app.media.fullscreen') : $r('app.media.ic_play'))
             .width(this.roamIconSize()).height(this.roamIconSize())
-            .fillColor('#081018')
+            .fillColor('#FFFFFF')
         }
           .attributeModifier(musicButtonPress)
           .width(this.roamBtnSize()).height(this.roamBtnSize()).padding(0)
@@ -9734,7 +9740,7 @@ struct Index {
                   .width('100%')
                   .padding({ left: 14, right: 14, top: 10, bottom: 10 })
                   .borderRadius(14)
-                  .backgroundColor('#1F64D2FF')
+                  .backgroundColor(accentTint('1F'))
                   .margin({ top: 72 })
                   SongRow({
                     song: this.selected,
@@ -9916,7 +9922,7 @@ struct Index {
                   Text('Beta')
                     .fontSize(11).fontWeight(FontWeight.Bold).fontColor(ACCENT)
                     .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-                    .borderRadius(10).backgroundColor('#2464D2FF')
+                    .borderRadius(10).backgroundColor(accentTint('24'))
                 }.alignItems(VerticalAlign.Center)
                 Text(soundfieldSummaryText(this.soundfieldState)).fontSize(12).fontColor(ACCENT).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               }.alignItems(HorizontalAlign.Start).layoutWeight(1)
@@ -9943,7 +9949,7 @@ struct Index {
                   Text('Beta')
                     .fontSize(11).fontWeight(FontWeight.Bold).fontColor(ACCENT)
                     .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-                    .borderRadius(10).backgroundColor('#2464D2FF')
+                    .borderRadius(10).backgroundColor(accentTint('24'))
                 }
               }.layoutWeight(1)
               if (this.sheet === '播放队列' && !this.roamMode && this.queue.length > 1) {
@@ -10213,22 +10219,29 @@ struct Index {
   }
   @LocalBuilder private colorPickerSheet() {
     ColorPickerSheet({
-      title: this.colorPickerTarget === 'primary'
-        ? '选择歌词主色'
-        : (this.colorPickerTarget === 'secondary'
-          ? '选择歌词辅色'
-          : (this.colorPickerTarget === 'desktop-primary' ? '选择桌面歌词主色' : '选择桌面歌词辅色')),
-      initialColor: this.colorPickerTarget === 'primary'
-        ? this.lyricPrefs.primary
-        : (this.colorPickerTarget === 'secondary'
-          ? this.lyricPrefs.secondary
-          : (this.colorPickerTarget === 'desktop-primary' ? this.desktopLyricColor : this.desktopLyricColor2)),
+      title: this.colorPickerTarget === 'accent'
+        ? '选择强调色'
+        : (this.colorPickerTarget === 'primary'
+          ? '选择歌词主色'
+          : (this.colorPickerTarget === 'secondary'
+            ? '选择歌词辅色'
+            : (this.colorPickerTarget === 'desktop-primary' ? '选择桌面歌词主色' : '选择桌面歌词辅色'))),
+      initialColor: this.colorPickerTarget === 'accent'
+        ? (this.accentColor || '#0079FF')
+        : (this.colorPickerTarget === 'primary'
+          ? this.lyricPrefs.primary
+          : (this.colorPickerTarget === 'secondary'
+            ? this.lyricPrefs.secondary
+            : (this.colorPickerTarget === 'desktop-primary' ? this.desktopLyricColor : this.desktopLyricColor2))),
       wide: this.wide,
       statusInset: 0,
       bottomInset: 8,
       onCancel: () => { this.closeColorPicker(); },
       onConfirm: (hex: string) => {
-        if (this.colorPickerTarget === 'primary') {
+        if (this.colorPickerTarget === 'accent') {
+          this.accentColor = hex;
+          setAccentColor(hex);
+        } else if (this.colorPickerTarget === 'primary') {
           this.lyricPrefs = { colorMode: this.lyricPrefs.colorMode, primary: hex, secondary: this.lyricPrefs.secondary, showTranslation: this.lyricPrefs.showTranslation, showRomaji: this.lyricPrefs.showRomaji, scale: this.lyricPrefs.scale ?? 1, lineSpacing: this.lyricPrefs.lineSpacing ?? 1.2, maxLines: this.lyricPrefs.maxLines ?? 0 };
         } else if (this.colorPickerTarget === 'secondary') {
           this.lyricPrefs = { colorMode: this.lyricPrefs.colorMode, primary: this.lyricPrefs.primary, secondary: hex, showTranslation: this.lyricPrefs.showTranslation, showRomaji: this.lyricPrefs.showRomaji, scale: this.lyricPrefs.scale ?? 1, lineSpacing: this.lyricPrefs.lineSpacing ?? 1.2, maxLines: this.lyricPrefs.maxLines ?? 0 };
@@ -10350,7 +10363,7 @@ struct Index {
           .padding({ left: this.wide ? 32 : 20, right: this.wide ? 32 : 20 })
           .transition(TransitionEffect.OPACITY.combine(TransitionEffect.translate({ x: 36 })).animation({ curve: curves.springMotion(0.36, 0.94) }))
       } else {
-        AlignedSettings({ panel: this.settingsPanel, sideInset: this.wide ? 32 : 20, sources: this.sources, activeId: this.activeId, quality: this.quality, qualityPrefsJson: this.qualityPrefsJson, activeQualityBucket: this.activeQualityBucket(), mode: this.mode, styleName: this.styleName, resolvedStyleLabel: this.resolvedStyleLabel(), audioFx: this.audioFx, autoMixEnabled: this.autoMixEnabled, playPauseFadeEnabled: this.playPauseFadeEnabled, stageResetCameraOnSong: this.stageResetCameraOnSong, stageBgOpacity: this.stageBgOpacity, stageBgMode: this.stageBgMode, stageBgBlur: this.stageBgBlur, stageBgScale: this.stageBgScale, stageBgCustom: this.stageBgImage.length > 0, pageBgOpacity: this.pageBgOpacity, pageBgMode: this.pageBgMode, pageBgBlur: this.pageBgBlur, pageBgScale: this.pageBgScale, pageBgCustom: this.pageBgImage.length > 0, appearance: this.appearance,
+        AlignedSettings({ panel: this.settingsPanel, sideInset: this.wide ? 32 : 20, sources: this.sources, activeId: this.activeId, quality: this.quality, qualityPrefsJson: this.qualityPrefsJson, activeQualityBucket: this.activeQualityBucket(), mode: this.mode, styleName: this.styleName, resolvedStyleLabel: this.resolvedStyleLabel(), audioFx: this.audioFx, autoMixEnabled: this.autoMixEnabled, playPauseFadeEnabled: this.playPauseFadeEnabled, stageResetCameraOnSong: this.stageResetCameraOnSong, stageBgOpacity: this.stageBgOpacity, stageBgMode: this.stageBgMode, stageBgBlur: this.stageBgBlur, stageBgScale: this.stageBgScale, stageBgCustom: this.stageBgImage.length > 0, pageBgOpacity: this.pageBgOpacity, pageBgMode: this.pageBgMode, pageBgBlur: this.pageBgBlur, pageBgScale: this.pageBgScale, pageBgCustom: this.pageBgImage.length > 0, appearance: this.appearance, accentColor: this.accentColor, onAccentPick: () => { this.openColorPicker('accent'); }, onAccentReset: () => { this.accentColor = ''; setAccentColor(null); this.save(); },
         showBoostImmersive: !this.nativeExquisiteMaterial, boostImmersive: this.boostImmersive, materialLevelLabel: nativeMaterialLevelLabel(),
         bluetoothCarLyricsEnabled: this.bluetoothCarLyricsEnabled, bluetoothCarLyricsMode: this.bluetoothCarLyricsMode, bluetoothAudioConnected: this.bluetoothAudioConnected,
         startupAnimation: this.startupAnimation, resumeOnStartup: this.resumeOnStartup, gripEnabled: this.gripEnabled, gripSupported: this.gripSupported,

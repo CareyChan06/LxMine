@@ -21,12 +21,19 @@ import kotlin.math.roundToInt
 
 internal object AppAppearance {
     var light by mutableStateOf(false)
+    // 强调色全局可定制（外观与背景 → 强调色），默认深天蓝 #0079FF。
+    var accent by mutableStateOf(Color(0xFF0079FF))
 }
 val INK: Color get() = if (AppAppearance.light) Color(0xFFDCE0E5) else Color(0xFF151619)
 val TEXT: Color get() = if (AppAppearance.light) Color(0xFF17181A) else Color(0xFFF4F4F4)
 val MUTED: Color get() = if (AppAppearance.light) Color(0xFF565C65) else Color(0xFF9D9FA3)
-val ACCENT: Color get() = if (AppAppearance.light) Color(0xFF38BDF8) else Color(0xFF64D2FF)
-val ON_ACCENT: Color get() = if (AppAppearance.light) Color.White else Color(0xFF081018)
+val ACCENT: Color get() = AppAppearance.accent
+// 浅色强调色（感知亮度 >0.58）上文字自动换为该色加深版（非纯黑），保证可读性。
+val ON_ACCENT: Color get() {
+    val a = AppAppearance.accent
+    val lum = 0.299f * a.red + 0.587f * a.green + 0.114f * a.blue
+    return if (lum > 0.58f) Color(a.red * 0.22f, a.green * 0.22f, a.blue * 0.22f, 1f) else Color.White
+}
 // 统一使用天蓝色主题，与底部栏高亮及首页快捷胶囊完全一致。
 val CONTROL_BLUE: Color get() = ACCENT
 val BLUE: Color get() = ACCENT

@@ -1,4 +1,4 @@
-import { TEXT, MUTED, ACCENT, ON_ACCENT } from './Theme';
+import { TEXT, MUTED, ACCENT, ON_ACCENT, accentTint, accentColorHex } from './Theme';
 import { musicButtonPress } from './MaterialControls';
 import { ArrayDataSource } from '../services/ArrayDataSource';
 import { LibraryTile, libraryShapeLabel } from './LibraryView';
@@ -73,7 +73,7 @@ export struct LibraryDiySheet {
       Row({ space: 8 }) {
         Button(this.viewMode === 'list' ? '列表模式 · 点此切拼贴' : '拼贴模式 · 点此切列表')
           .attributeModifier(musicButtonPress).height(32).padding({ left: 12, right: 12 })
-          .fontSize(12).fontWeight(FontWeight.Medium).fontColor(ACCENT).backgroundColor('#2064D2FF').borderRadius(16)
+          .fontSize(12).fontWeight(FontWeight.Medium).fontColor(ACCENT).backgroundColor(accentTint('20')).borderRadius(16)
           .onClick(() => this.onToggleViewMode())
         Button('随机洗牌')
           .attributeModifier(musicButtonPress).height(32).padding({ left: 12, right: 12 })
@@ -115,7 +115,7 @@ export struct LibraryDiySheet {
               }
             }.width('100%').padding({ left: 10, right: 10, top: 9, bottom: 9 })
               .borderRadius(14)
-              .backgroundColor(this.draggingKey === tile.tileKey ? '#2664D2FF' : $r('app.color.card_surface'))
+              .backgroundColor(this.draggingKey === tile.tileKey ? accentTint('26') : $r('app.color.card_surface'))
           }
         }, (tile: LibraryTile) => tile.tileKey)
           .onMove((from: number, to: number) => {

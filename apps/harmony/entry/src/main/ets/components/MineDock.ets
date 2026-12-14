@@ -68,7 +68,7 @@ struct DockPlayback {
         }.width(this.model.coverSize() - 8).height(this.model.coverSize() - 8).borderRadius(20).clip(true)
           .animation({ curve: curves.springMotion(0.44, 0.83) })
         Progress({ value: Math.min(this.model.positionMs, this.model.duration), total: Math.max(1, this.model.duration), type: ProgressType.Ring })
-          .width(this.model.coverSize()).height(this.model.coverSize()).color(new LinearGradient([{ color: '#64D2FF', offset: 0 }, { color: this.model.colorLast, offset: 1 }]))
+          .width(this.model.coverSize()).height(this.model.coverSize()).color(new LinearGradient([{ color: ACCENT, offset: 0 }, { color: this.model.colorLast, offset: 1 }]))
           .opacity(1 - this.model.reveal).backgroundColor('#55FFFFFF').style({ strokeWidth: 3, enableSmoothEffect: true }).hitTestBehavior(HitTestMode.None)
           .animation({ curve: curves.springMotion(0.44, 0.83) })
       }.width(this.model.coverSize()).height(this.model.coverSize()).id('dock-cover').onClick(() => this.model.onPlayer()).accessibilityText('打开歌曲详情')

@@ -2,7 +2,7 @@ import { uiMaterial } from '@kit.ArkUI';
 import { Song } from '../model/Song';
 import { MaterialSelect, MaterialToggle, musicButtonPress, musicMenuMaterial } from './MaterialControls';
 import { SmoothSlider } from './SmoothSlider';
-import { TEXT, MUTED, ACCENT, ON_ACCENT } from './Theme';
+import { TEXT, MUTED, ACCENT, ON_ACCENT, accentTint, accentColorHex } from './Theme';
 import {
   QualityOptionItem,
   qualityBucketLabel,
@@ -395,7 +395,7 @@ export struct PlayerMoreSheet {
                 .maxLines(1)
               Button('!')
                 .width(19).height(19).padding(0).fontSize(11).fontWeight(FontWeight.Bold)
-                .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(10)
+                .fontColor(ACCENT).backgroundColor(accentTint('22')).borderRadius(10)
                 .accessibilityText('混韵天成说明')
                 .onClick(() => this.showAutoMixTip())
             }
@@ -525,7 +525,7 @@ export struct PlayerMoreSheet {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 }).margin({ right: 8, bottom: 8 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.desktopLyrics ? '#081018' : TEXT)
+              .fontColor(this.desktopLyrics ? '#FFFFFF' : TEXT)
               .backgroundColor(this.desktopLyrics ? ACCENT : '#1AFFFFFF')
               .borderRadius(17)
               .onClick(() => this.onToggleDesktopLyrics())
@@ -533,7 +533,7 @@ export struct PlayerMoreSheet {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 }).margin({ right: 8, bottom: 8 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.desktopLyricsLocked ? '#081018' : TEXT)
+              .fontColor(this.desktopLyricsLocked ? '#FFFFFF' : TEXT)
               .backgroundColor(this.desktopLyricsLocked ? ACCENT : '#1AFFFFFF')
               .borderRadius(17)
               .onClick(() => this.onToggleDesktopLyricsLocked())
@@ -541,7 +541,7 @@ export struct PlayerMoreSheet {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 }).margin({ right: 8, bottom: 8 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.wallpaperMode ? '#081018' : TEXT)
+              .fontColor(this.wallpaperMode ? '#FFFFFF' : TEXT)
               .backgroundColor(this.wallpaperMode ? ACCENT : '#1AFFFFFF')
               .borderRadius(17)
               .onClick(() => this.onToggleWallpaperMode())
@@ -549,7 +549,7 @@ export struct PlayerMoreSheet {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 }).margin({ right: 8, bottom: 8 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.showTranslation ? '#081018' : TEXT)
+              .fontColor(this.showTranslation ? '#FFFFFF' : TEXT)
               .backgroundColor(this.showTranslation ? ACCENT : '#1AFFFFFF')
               .borderRadius(17)
               .onClick(() => this.onToggleTranslation())
@@ -557,7 +557,7 @@ export struct PlayerMoreSheet {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 }).margin({ right: 8, bottom: 8 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.showRomaji ? '#081018' : TEXT)
+              .fontColor(this.showRomaji ? '#FFFFFF' : TEXT)
               .backgroundColor(this.showRomaji ? ACCENT : '#1AFFFFFF')
               .borderRadius(17)
               .onClick(() => this.onToggleRomaji())
@@ -660,7 +660,7 @@ export struct PlayerAudioFxSheet {
               Text(preset.label)
                 .fontSize(12)
                 .fontWeight(this.audioFx.preset === preset.id ? FontWeight.Medium : FontWeight.Normal)
-                .fontColor(this.audioFx.preset === preset.id ? '#081018' : TEXT)
+                .fontColor(this.audioFx.preset === preset.id ? '#FFFFFF' : TEXT)
                 .padding({ left: 12, right: 12, top: 7, bottom: 7 })
                 .margin({ right: 8, bottom: 8 })
                 .borderRadius(15)
@@ -714,7 +714,7 @@ export struct PlayerAudioFxSheet {
               ForEach(REVERB_OPTIONS, (opt: ReverbOption) => {
                 Text(opt.label)
                   .fontSize(12)
-                  .fontColor(this.audioFx.reverb === opt.id ? '#081018' : TEXT)
+                  .fontColor(this.audioFx.reverb === opt.id ? '#FFFFFF' : TEXT)
                   .padding({ left: 10, right: 10, top: 6, bottom: 6 })
                   .borderRadius(12)
                   .backgroundColor(this.audioFx.reverb === opt.id ? ACCENT : '#18FFFFFF')
@@ -831,7 +831,7 @@ export struct PlayerSleepTimerSheet {
             Text(preset.label)
               .fontSize(13)
               .fontWeight(this.sleepMode === preset.id ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.sleepMode === preset.id ? '#081018' : TEXT)
+              .fontColor(this.sleepMode === preset.id ? '#FFFFFF' : TEXT)
               .padding({ left: 13, right: 13, top: 8, bottom: 8 })
               .margin({ right: 8, bottom: 8 })
               .borderRadius(16)
@@ -856,7 +856,7 @@ export struct PlayerSleepTimerSheet {
             .height(40)
             .padding({ left: 18, right: 18 })
             .fontSize(13)
-            .fontColor('#081018')
+            .fontColor('#FFFFFF')
             .backgroundColor(ACCENT)
             .borderRadius(20)
             .onClick(() => {

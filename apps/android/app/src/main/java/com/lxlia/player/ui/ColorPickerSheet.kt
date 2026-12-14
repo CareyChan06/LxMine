@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 private val COLOR_SWATCHES = listOf(
     "#7DD3FC", "#A5B4FC", "#F9A8D4", "#FDE68A",
     "#86EFAC", "#67E8F9", "#C4B5FD", "#FCA5A5",
-    "#FFFFFF", "#E2E8F0", "#38BDF8", "#F472B6",
+    "#FFFFFF", "#E2E8F0", "#0079FF", "#F472B6",
 )
 
 private fun hexToHsvArray(hex: String): FloatArray {

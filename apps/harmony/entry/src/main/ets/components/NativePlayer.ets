@@ -5,7 +5,7 @@ import { MaterialIcon, musicMaterial, musicMenuMaterial, HdsExquisiteCircle } fr
 import { GripSide } from '../services/GripService';
 import { MINE_RADIO_MODES, MineRadioMode } from '../model/MineRadioModes';
 import { SMART_STAGE_MODE_ID, SMART_STAGE_MODE_TIP } from '../services/SmartStageSelector';
-import { TEXT, MUTED, ACCENT, formatTime } from './Theme';
+import { TEXT, MUTED, ACCENT, accentTint, accentColorHex, formatTime } from './Theme';
 import { AVCastPicker, AVCastPickerStyle, AVCastPickerColorMode } from '@kit.AVSessionKit';
 @Component
 export struct NativePlayer {
@@ -87,7 +87,7 @@ export struct NativePlayer {
             if (mode.id === SMART_STAGE_MODE_ID) {
               Button('!')
                 .width(22).height(22).padding(0).fontSize(12).fontWeight(FontWeight.Bold)
-                .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(11)
+                .fontColor(ACCENT).backgroundColor(accentTint('22')).borderRadius(11)
                 .accessibilityText('随声绘色说明')
                 .onClick(() => {
                   this.styleMenuOpen = false;
@@ -101,7 +101,7 @@ export struct NativePlayer {
           .width(220)
           .padding({ left: 14, right: 12, top: 10, bottom: 10 })
           .borderRadius(12)
-          .backgroundColor(this.styleName === mode.id ? '#1C64D2FF' : Color.Transparent)
+          .backgroundColor(this.styleName === mode.id ? accentTint('1C') : Color.Transparent)
           .onClick(() => {
             this.styleMenuOpen = false;
             this.onSelectStyle(mode.id);
@@ -150,7 +150,7 @@ export struct NativePlayer {
               .buttonStyle(ButtonStyleMode.NORMAL).systemMaterial(musicMaterial())
           }
           // AVCastPicker 透明覆盖拉起系统投播；Transparent 让触点同时落到下层球体，形变才跟手。
-          AVCastPicker({ normalColor: '#F4F4F4', activeColor: '#64D2FF', pickerStyle: AVCastPickerStyle.STYLE_PANEL, colorMode: AVCastPickerColorMode.AUTO, sessionType: 'audio' })
+          AVCastPicker({ normalColor: '#F4F4F4', activeColor: accentColorHex(), pickerStyle: AVCastPickerStyle.STYLE_PANEL, colorMode: AVCastPickerColorMode.AUTO, sessionType: 'audio' })
             .width(38).height(38).opacity(0.01).hitTestBehavior(HitTestMode.Transparent)
         }.width(38).height(38).clip(false).id('player-cast')
         MaterialIcon({ icon: $r('app.media.ic_soundfield'), label: '自组声场 Beta', diameter: 38, selected: this.soundfieldActive, action: () => this.onSoundfield() }).id('player-soundfield')

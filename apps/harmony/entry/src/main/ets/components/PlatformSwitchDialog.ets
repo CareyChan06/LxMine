@@ -4,7 +4,7 @@ import { searchLx, LxSearchSource } from '../services/SearchApi';
 import { huaweiMusic } from '../services/HuaweiMusicService';
 import { songKey } from '../services/MusicLibrary';
 import { musicButtonPress } from './MaterialControls';
-import { ACCENT, ON_ACCENT, TEXT, MUTED, formatTime, platformName, sourceBadge } from './Theme';
+import { ACCENT, ON_ACCENT, accentTint, accentColorHex, TEXT, MUTED, formatTime, platformName, sourceBadge } from './Theme';
 
 interface PlatformTabSpec {
   id: string;
@@ -212,7 +212,7 @@ export struct PlatformSwitchDialog {
                 Column({ space: 4 }) {
                   Row({ space: 4 }) {
                     Text(platformName(cand.source ?? '')).fontSize(10).fontColor(ACCENT)
-                      .padding({ left: 6, right: 6, top: 2, bottom: 2 }).backgroundColor('#1F64D2FF').borderRadius(6)
+                      .padding({ left: 6, right: 6, top: 2, bottom: 2 }).backgroundColor(accentTint('1F')).borderRadius(6)
                     Text(this.bestQualityLabel(cand)).fontSize(9).fontColor(TEXT)
                       .padding({ left: 5, right: 5, top: 2, bottom: 2 }).backgroundColor($r('app.color.card_surface')).borderRadius(5)
                   }
@@ -222,7 +222,7 @@ export struct PlatformSwitchDialog {
               .width('100%')
               .padding({ left: 10, right: 10, top: 8, bottom: 8 })
               .borderRadius(14)
-              .backgroundColor(songKey(cand) === songKey(this.song) ? '#1764D2FF' : $r('app.color.card_surface'))
+              .backgroundColor(songKey(cand) === songKey(this.song) ? accentTint('17') : $r('app.color.card_surface'))
               .onClick(() => { this.onSelect(cand); })
             }
           }, (cand: Song) => `${cand.source}:${cand.id}:${cand.coverUrl ?? ''}`)

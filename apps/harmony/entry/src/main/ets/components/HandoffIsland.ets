@@ -1,6 +1,6 @@
 import { curves } from '@kit.ArkUI';
 import { LanDevice, LanPlaybackSummary } from '../services/LanDiscovery';
-import { ACCENT, ON_ACCENT, devicePlatformName } from './Theme';
+import { ACCENT, ON_ACCENT, accentTint, accentColorHex, devicePlatformName } from './Theme';
 import { musicButtonPress } from './MaterialControls';
 
 interface NormalizedLensRect {
@@ -595,7 +595,7 @@ export struct HandoffIsland {
         .fontSize(Math.max(8.5, Math.min(12.5, Math.round(9.5 * Math.sqrt(this.eqScale()) * 2) / 2)))
         .fontWeight(FontWeight.Bold)
         .fontColor(ACCENT)
-        .backgroundColor('#2864D2FF')
+        .backgroundColor(accentTint('28'))
         .borderRadius(Math.max(6, Math.round(7 * Math.sqrt(this.eqScale()))))
         .padding({
           left: Math.max(4, Math.round(4.5 * Math.sqrt(this.eqScale()) * 2) / 2),
@@ -618,12 +618,12 @@ export struct HandoffIsland {
           Image($r('app.media.ic_src_lm')).width(size * 0.62).height(size * 0.62).borderRadius(radius * 0.5)
         }
           .width(size).height(size).borderRadius(radius)
-          .backgroundColor('#2264D2FF')
+          .backgroundColor(accentTint('22'))
           .justifyContent(FlexAlign.Center)
       }
     }
       .width(size).height(size).borderRadius(radius)
-      .border({ width: 0.75, color: this.curPlaying() ? '#6664D2FF' : '#28FFFFFF' })
+      .border({ width: 0.75, color: this.curPlaying() ? accentTint('66') : '#28FFFFFF' })
   }
 
   @Builder private compactContent() {
@@ -762,10 +762,10 @@ export struct HandoffIsland {
                 .height(24)
                 .padding({ left: 9, right: 9 })
                 .borderRadius(12)
-                .backgroundColor(this.curPeer()?.id === dev.id ? '#2864D2FF' : this.subtleBtnBg())
+                .backgroundColor(this.curPeer()?.id === dev.id ? accentTint('28') : this.subtleBtnBg())
                 .border({
                   width: 0.75,
-                  color: this.curPeer()?.id === dev.id ? '#8864D2FF' : '#00000000'
+                  color: this.curPeer()?.id === dev.id ? accentTint('88') : '#00000000'
                 })
                 .alignItems(VerticalAlign.Center)
                 .onClick(() => this.selectPeer(dev))

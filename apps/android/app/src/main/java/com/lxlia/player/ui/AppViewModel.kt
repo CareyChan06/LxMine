@@ -547,6 +547,20 @@ class AppViewModel(internal val app: LxMineApp) : ViewModel() {
         }
     }
     var appearance by mutableStateOf("system")
+    // 强调色（外观与背景 → 强调色）：空串 = 默认 #0079FF；强调色底固定白字。
+    var accentColor by mutableStateOf("")
+    private val accentColorRegex = Regex("^#[0-9a-fA-F]{6}$")
+    private fun applyAccentColorToTheme() {
+        AppAppearance.accent = if (accentColorRegex.matches(accentColor)) {
+            androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(accentColor))
+        } else androidx.compose.ui.graphics.Color(0xFF0079FF)
+    }
+    fun setAccentColor(hex: String) {
+        accentColor = if (accentColorRegex.matches(hex)) hex else ""
+        settings["lxmine_accent_color"] = accentColor
+        applyAccentColorToTheme()
+        save()
+    }
     var stageBgOpacity by mutableStateOf(0.78f)
     var stageBgMode by mutableStateOf("cover")
     var stageBgBlur by mutableStateOf(0)
@@ -1387,6 +1401,8 @@ class AppViewModel(internal val app: LxMineApp) : ViewModel() {
 
         val data = store.loadAppData()
         settings = parseSettings(data.settingsJson)
+        accentColor = ((settings["lxmine_accent_color"] as? String) ?: "").takeIf { accentColorRegex.matches(it) } ?: ""
+        applyAccentColorToTheme()
         // 深链或接续已经设置了待播快照时，磁盘里的旧快照不能覆盖它。
         if (pendingPlayback == null) store.loadPlaybackSnapshot().takeIf { it.isNotEmpty() }?.let { json ->
             runCatching {

@@ -1,7 +1,7 @@
 import { musicButtonPress, musicMenuMaterial } from './MaterialControls';
 import { MusicDownload } from '../services/MusicDownloads';
 import { Song } from '../model/Song';
-import { TEXT, MUTED, ACCENT, sourceBadge } from './Theme';
+import { TEXT, MUTED, ACCENT, accentTint, sourceBadge } from './Theme';
 
 @CustomDialog
 struct DownloadDeleteDialog {
@@ -278,7 +278,7 @@ export struct DownloadsView {
       .fontSize(12)
       .fontWeight(this.filterTab === id ? FontWeight.Medium : FontWeight.Normal)
       .padding({ left: 12, right: 12 })
-      .backgroundColor(this.filterTab === id ? '#2838BDF8' : $r('app.color.card_surface'))
+      .backgroundColor(this.filterTab === id ? accentTint('28') : $r('app.color.card_surface'))
       .fontColor(this.filterTab === id ? ACCENT : MUTED)
       .borderRadius(15)
       .onClick(() => { this.filterTab = id; })
@@ -325,14 +325,14 @@ export struct DownloadsView {
                   Button('全部继续')
                     .attributeModifier(musicButtonPress)
                     .height(30).fontSize(12).padding({ left: 12, right: 12 })
-                    .backgroundColor('#2438BDF8').fontColor(ACCENT).borderRadius(15)
+                    .backgroundColor(accentTint('24')).fontColor(ACCENT).borderRadius(15)
                     .onClick(() => this.onResumeAll())
                 }
                 if (this.failedCount() > 0) {
                   Button('重试失败')
                     .attributeModifier(musicButtonPress)
                     .height(30).fontSize(12).padding({ left: 12, right: 12 })
-                    .backgroundColor('#2438BDF8').fontColor(ACCENT).borderRadius(15)
+                    .backgroundColor(accentTint('24')).fontColor(ACCENT).borderRadius(15)
                     .onClick(() => this.onRetryFailed())
                 }
               }.width('100%')
@@ -360,7 +360,7 @@ export struct DownloadsView {
                 .height(32).fontSize(13).padding({ left: 12, right: 12 })
                 .enabled(this.selectedCompletedItems().length > 0)
                 .opacity(this.selectedCompletedItems().length > 0 ? 1 : 0.42)
-                .backgroundColor('#2438BDF8').fontColor(ACCENT).borderRadius(16)
+                .backgroundColor(accentTint('24')).fontColor(ACCENT).borderRadius(16)
                 .onClick(() => {
                   const targets = this.selectedCompletedItems();
                   if (targets.length > 0) this.onBatchExport(targets);

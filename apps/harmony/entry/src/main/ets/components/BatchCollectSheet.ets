@@ -1,4 +1,4 @@
-import { ON_ACCENT, TEXT, MUTED, ACCENT } from './Theme';
+import { ON_ACCENT, TEXT, MUTED, ACCENT, accentTint, accentColorHex } from './Theme';
 import { musicButtonPress } from './MaterialControls';
 import { Song } from '../model/Song';
 import { MusicPlaylist, songKey } from '../services/MusicLibrary';
@@ -203,7 +203,7 @@ export struct BatchCollectSheet {
               .width('100%')
               .padding({ top: 8, bottom: 8, left: 6, right: 6 })
               .borderRadius(10)
-              .backgroundColor(this.isSelected(song) ? '#1464D2FF' : Color.Transparent)
+              .backgroundColor(this.isSelected(song) ? accentTint('14') : Color.Transparent)
               .onClick(() => this.toggleSong(song))
             }
           }, (song: Song) => songKey(song))

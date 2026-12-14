@@ -6,7 +6,7 @@ import { SyncSourcePayload, TrustedDevice } from '../services/LanSyncClient';
 import { LanDevice } from '../services/LanDiscovery';
 import { LyricPreferences } from '../services/LyricPreferences';
 import { MINE_RADIO_MODES, MineRadioMode } from '../model/MineRadioModes';
-import { TEXT, MUTED, ACCENT, ON_ACCENT, devicePlatformName } from './Theme';
+import { TEXT, MUTED, ACCENT, ON_ACCENT, accentTint, accentColorHex, inkOnAccent, devicePlatformName } from './Theme';
 import {
   AUDIO_FX_BAND_LABELS,
   AUDIO_FX_PRESETS,
@@ -88,6 +88,17 @@ export struct AlignedSettings {
   @Prop pageBgScale: number = 1.0;
   @Prop pageBgCustom: boolean = false;
   @Prop appearance: string = 'system';
+  @Prop accentColor: string = '';
+  // —— 强调色即时刷新：面板内所有强调色走 @Prop 派生，取色确认后面板原地换色，无需退出重进 ——
+  private acc(): ResourceColor {
+    return this.accentColor ? `#${this.accentColor.replace('#', '').toUpperCase()}` : ACCENT;
+  }
+  private onAcc(): ResourceColor {
+    return this.accentColor ? inkOnAccent(this.accentColor) : ON_ACCENT;
+  }
+  private accTint(aa: string): string {
+    return this.accentColor ? `#${aa}${this.accentColor.replace('#', '').toUpperCase()}` : accentTint(aa);
+  }
   @Prop showBoostImmersive: boolean = false;
   @Prop boostImmersive: boolean = false;
   @Prop materialLevelLabel: string = '';
@@ -230,6 +241,8 @@ export struct AlignedSettings {
   onPickPageBgImage: () => void = () => {};
   onClearPageBgImage: () => void = () => {};
   onAppearance: (value: string) => void = () => {};
+  onAccentPick: () => void = () => {};
+  onAccentReset: () => void = () => {};
   onBoostImmersive: (value: boolean) => void = () => {};
   onBluetoothCarLyrics: (value: boolean) => void = () => {};
   onBluetoothCarLyricsMode: (value: string) => void = () => {};
@@ -364,14 +377,14 @@ export struct AlignedSettings {
   @Builder private infoDotButton(label: string, action: () => void) {
     Button('!')
       .width(20).height(20).padding(0).fontSize(11).fontWeight(FontWeight.Bold)
-      .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(10)
+      .fontColor(this.acc()).backgroundColor(this.accTint('22')).borderRadius(10)
       .accessibilityText(label)
       .onClick(() => action())
   }
 
   @Builder private sliderResetButton(active: boolean, label: string, action: () => void) {
     Button({ type: ButtonType.Circle }) {
-      Image($r('app.media.refresh')).width(14).height(14).fillColor(active ? ACCENT : MUTED)
+      Image($r('app.media.refresh')).width(14).height(14).fillColor(active ? this.acc() : MUTED)
     }
       .width(28).height(28).padding(0).backgroundColor('#14FFFFFF')
       .opacity(active ? 1 : 0.55)
@@ -388,7 +401,7 @@ export struct AlignedSettings {
               Text(mode.label)
                 .fontSize(14)
                 .fontWeight(this.styleName === mode.id ? FontWeight.Medium : FontWeight.Normal)
-                .fontColor(this.styleName === mode.id ? ACCENT : TEXT)
+                .fontColor(this.styleName === mode.id ? this.acc() : TEXT)
                 .maxLines(1)
               if (mode.id === SMART_STAGE_MODE_ID && this.styleName === SMART_STAGE_MODE_ID && this.resolvedStyleLabel) {
                 Text(`当前匹配：${this.resolvedStyleLabel}`)
@@ -398,7 +411,7 @@ export struct AlignedSettings {
             if (mode.id === SMART_STAGE_MODE_ID) {
               Button('!')
                 .width(22).height(22).padding(0).fontSize(12).fontWeight(FontWeight.Bold)
-                .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(11)
+                .fontColor(this.acc()).backgroundColor(this.accTint('22')).borderRadius(11)
                 .accessibilityText('随声绘色说明')
                 .onClick(() => {
                   this.styleMenuOpen = false;
@@ -406,13 +419,13 @@ export struct AlignedSettings {
                 })
             }
             if (this.styleName === mode.id) {
-              Text('✓').fontSize(13).fontWeight(FontWeight.Bold).fontColor(ACCENT)
+              Text('✓').fontSize(13).fontWeight(FontWeight.Bold).fontColor(this.acc())
             }
           }
           .width(220)
           .padding({ left: 14, right: 12, top: 10, bottom: 10 })
           .borderRadius(12)
-          .backgroundColor(this.styleName === mode.id ? '#1C64D2FF' : Color.Transparent)
+          .backgroundColor(this.styleName === mode.id ? this.accTint('1C') : Color.Transparent)
           .onClick(() => {
             this.styleMenuOpen = false;
             this.onStyle(mode.id);
@@ -607,7 +620,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '播放音量', detail: '独立调节应用内播放音量，也可使用快捷键 Alt+↑ / ↓ / M 控制' })
-            Text(`${Math.round(this.volume * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(`${Math.round(this.volume * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(Math.abs(this.volume - 1) > 0.005, '重置播放音量', () => this.onVolume(1.0))
           }.width('100%')
           SmoothSlider({
@@ -615,7 +628,7 @@ export struct AlignedSettings {
             min: 0,
             max: 100,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             trackColor: '#38FFFFFF',
             thumbColor: TEXT,
             label: '播放音量',
@@ -656,18 +669,18 @@ export struct AlignedSettings {
     Column({ space: 12 }) {
       Row() {
         this.copy({ title: '当前音效', detail: '可在播控栏「更多」中随时快速切换' })
-        Text(audioFxSummary(this.audioFx)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+        Text(audioFxSummary(this.audioFx)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
       }.width('100%')
       Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
         ForEach(AUDIO_FX_PRESETS, (preset: AudioFxPreset) => {
           Text(preset.label)
             .fontSize(12)
             .fontWeight(this.audioFx.preset === preset.id ? FontWeight.Medium : FontWeight.Normal)
-            .fontColor(this.audioFx.preset === preset.id ? '#081018' : TEXT)
+            .fontColor(this.audioFx.preset === preset.id ? '#FFFFFF' : TEXT)
             .padding({ left: 11, right: 11, top: 7, bottom: 7 })
             .margin({ right: 7, bottom: 7 })
             .borderRadius(15)
-            .backgroundColor(this.audioFx.preset === preset.id ? ACCENT : '#16FFFFFF')
+            .backgroundColor(this.audioFx.preset === preset.id ? this.acc() : '#16FFFFFF')
             .onClick(() => this.onAudioFx({
               preset: preset.id,
               customBands: preset.id === 'custom' ? this.audioFx.customBands.slice() : preset.bands.slice(),
@@ -715,10 +728,10 @@ export struct AlignedSettings {
         ForEach(REVERB_CHOICES, (opt: ReverbChoice) => {
           Text(opt.label)
             .fontSize(12)
-            .fontColor(this.audioFx.reverb === opt.id ? '#081018' : TEXT)
+            .fontColor(this.audioFx.reverb === opt.id ? '#FFFFFF' : TEXT)
             .padding({ left: 10, right: 10, top: 6, bottom: 6 })
             .borderRadius(12)
-            .backgroundColor(this.audioFx.reverb === opt.id ? ACCENT : '#18FFFFFF')
+            .backgroundColor(this.audioFx.reverb === opt.id ? this.acc() : '#18FFFFFF')
             .onClick(() => this.onAudioFx({
               preset: this.audioFx.preset,
               customBands: this.audioFx.customBands.slice(),
@@ -736,7 +749,7 @@ export struct AlignedSettings {
             min: -12,
             max: 12,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             trackColor: '#30FFFFFF',
             thumbColor: '#FFFFFF',
             label: `${label} 增益`,
@@ -797,7 +810,7 @@ export struct AlignedSettings {
           title: mode === 'depth' ? '景深虚化强度' : '背景模糊',
           detail: '柔化背景细节、提升前景歌词与文字可读性（景深模式下控制外围虚化与柔焦）'
         })
-        Text(blurVal <= 0 ? '关闭' : `${Math.round(blurVal)} vp`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+        Text(blurVal <= 0 ? '关闭' : `${Math.round(blurVal)} vp`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
         this.sliderResetButton(blurVal > 0, '重置背景模糊', () => onBlur(0))
       }.width('100%').alignItems(VerticalAlign.Center)
       SmoothSlider({
@@ -805,7 +818,7 @@ export struct AlignedSettings {
         min: 0,
         max: 24,
         step: 1,
-        selectedColor: ACCENT,
+        selectedColor: this.acc(),
         thumbColor: '#FFFFFF',
         label: '背景模糊',
         onLiveChange: (v: number) => onBlur(Math.max(0, Math.min(24, Math.round(v)))),
@@ -819,7 +832,7 @@ export struct AlignedSettings {
           title: '画面缩放',
           detail: mode === 'tile' ? '调节平铺纹理的单块尺寸与重复密度' : '微调背景图画面放大比例（100%–160%）'
         })
-        Text(`${Math.round(scaleVal * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+        Text(`${Math.round(scaleVal * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
         this.sliderResetButton(Math.abs(scaleVal - 1.0) > 0.005, '重置画面缩放', () => onScale(1.0))
       }.width('100%').alignItems(VerticalAlign.Center)
       SmoothSlider({
@@ -827,7 +840,7 @@ export struct AlignedSettings {
         min: 100,
         max: 160,
         step: 2,
-        selectedColor: ACCENT,
+        selectedColor: this.acc(),
         thumbColor: '#FFFFFF',
         label: '画面缩放',
         onLiveChange: (v: number) => onScale(Math.max(1.0, Math.min(1.6, v / 100))),
@@ -841,6 +854,16 @@ export struct AlignedSettings {
     this.title('主题与动效')
     Column({ space: 1 }) {
       this.select({ title: '外观', detail: '深浅色全局适配，自定义背景蒙层同步自动优化可读性', labels: ['深色', '浅色', '跟随系统'], values: ['dark', 'light', 'system'], current: this.appearance, action: this.onAppearance })
+      Row({ space: 8 }) {
+        this.copy({ title: '强调色', detail: '全局按钮、选中态与高亮统一强调色（歌词、舞台与封面取色不受影响）；强调色底始终配白字保证可读' })
+        Circle().width(20).height(20).fill(this.acc())
+        Button('自定义').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(this.onAcc()).backgroundColor(this.acc()).borderRadius(16)
+          .padding({ left: 12, right: 12 }).stateEffect(false).onClick(() => this.onAccentPick())
+        if (this.accentColor) {
+          Button('恢复默认').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(TEXT).backgroundColor('#1E808898').borderRadius(16)
+            .padding({ left: 12, right: 12 }).stateEffect(false).onClick(() => this.onAccentReset())
+        }
+      }.width('100%').padding({ left: 18, right: 14, top: 14, bottom: 14 })
       if (this.showBoostImmersive) {
         Row({ space: 12 }) {
           Column({ space: 5 }) {
@@ -887,7 +910,7 @@ export struct AlignedSettings {
       Row({ space: 10 }) {
         this.copy({ title: '播放页自定义背景图', detail: this.stageBgCustom ? '已启用自定义背景图（所有播放页模式生效）' : '默认跟随当前歌曲专辑封面' })
         Row({ space: 8 }) {
-          Button('选择图片').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(ON_ACCENT).backgroundColor(ACCENT).borderRadius(16)
+          Button('选择图片').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(this.onAcc()).backgroundColor(this.acc()).borderRadius(16)
             .padding({ left: 12, right: 12 }).stateEffect(false).onClick(() => this.onPickStageBgImage())
           if (this.stageBgCustom) {
             Button('恢复默认').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(TEXT).backgroundColor('#1E808898').borderRadius(16)
@@ -908,7 +931,7 @@ export struct AlignedSettings {
       Column({ space: 8 }) {
         Row({ space: 10 }) {
           this.copy({ title: '播放页背景透明度', detail: '实时调节封面或自定义背景图的透明程度' })
-          Text(`${Math.round(this.stageBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+          Text(`${Math.round(this.stageBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
           this.sliderResetButton(Math.abs(this.stageBgOpacity - 0.78) > 0.005, '重置播放页背景透明度', () => this.onStageBgOpacity(0.78))
         }.width('100%')
         SmoothSlider({
@@ -916,7 +939,7 @@ export struct AlignedSettings {
           min: 0,
           max: 100,
           step: 1,
-          selectedColor: ACCENT,
+          selectedColor: this.acc(),
           thumbColor: '#FFFFFF',
           label: '播放页背景透明度',
           onLiveChange: (value: number) => this.onStageBgOpacity(Math.max(0, Math.min(1, value / 100))),
@@ -930,7 +953,7 @@ export struct AlignedSettings {
       Row({ space: 10 }) {
         this.copy({ title: '页面自定义背景图', detail: this.pageBgCustom ? '已启用自定义背景，自动适配深浅色可读蒙层' : '默认使用纯净深浅主题底色' })
         Row({ space: 8 }) {
-          Button('选择图片').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(ON_ACCENT).backgroundColor(ACCENT).borderRadius(16)
+          Button('选择图片').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(this.onAcc()).backgroundColor(this.acc()).borderRadius(16)
             .padding({ left: 12, right: 12 }).stateEffect(false).onClick(() => this.onPickPageBgImage())
           if (this.pageBgCustom) {
             Button('恢复默认').attributeModifier(musicButtonPress).height(32).fontSize(12).fontColor(TEXT).backgroundColor('#1E808898').borderRadius(16)
@@ -950,7 +973,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '背景显示强度', detail: '调节非播放页背景图清晰度，深浅模式下自动叠加文字保护蒙层' })
-            Text(`${Math.round(this.pageBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(`${Math.round(this.pageBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(Math.abs(this.pageBgOpacity - 0.35) > 0.005, '重置背景显示强度', () => this.onPageBgOpacity(0.35))
           }.width('100%')
           SmoothSlider({
@@ -958,7 +981,7 @@ export struct AlignedSettings {
             min: 10,
             max: 85,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             thumbColor: '#FFFFFF',
             label: '背景显示强度',
             onLiveChange: (value: number) => this.onPageBgOpacity(Math.max(0.1, Math.min(0.85, value / 100))),
@@ -981,8 +1004,8 @@ export struct AlignedSettings {
               .padding({ left: 12, right: 12 })
               .fontSize(12)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.islandPreviewActive ? ON_ACCENT : ACCENT)
-              .backgroundColor(this.islandPreviewActive ? ACCENT : '#2064D2FF')
+              .fontColor(this.islandPreviewActive ? this.onAcc() : this.acc())
+              .backgroundColor(this.islandPreviewActive ? this.acc() : this.accTint('20'))
               .borderRadius(16)
               .stateEffect(false)
               .onClick(() => this.onIslandPreview(!this.islandPreviewActive))
@@ -1021,8 +1044,8 @@ export struct AlignedSettings {
                 .height(34)
                 .fontSize(13)
                 .fontWeight(this.islandAlign === pair[0] ? FontWeight.Medium : FontWeight.Normal)
-                .fontColor(this.islandAlign === pair[0] ? ON_ACCENT : TEXT)
-                .backgroundColor(this.islandAlign === pair[0] ? ACCENT : '#1A888888')
+                .fontColor(this.islandAlign === pair[0] ? this.onAcc() : TEXT)
+                .backgroundColor(this.islandAlign === pair[0] ? this.acc() : '#1A888888')
                 .borderRadius(17)
                 .stateEffect(false)
                 .onClick(() => this.onIslandAlign(pair[0]))
@@ -1033,7 +1056,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '长度（横向）', detail: '微调缩小态胶囊的横向长度' })
-            Text(this.formatSignedVp(this.islandWidthDelta)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(this.formatSignedVp(this.islandWidthDelta)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(this.islandWidthDelta !== 0, '重置灵动岛长度', () => this.onIslandWidthDelta(0))
           }.width('100%').alignItems(VerticalAlign.Center)
           SmoothSlider({
@@ -1041,7 +1064,7 @@ export struct AlignedSettings {
             min: -40,
             max: 120,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             thumbColor: '#FFFFFF',
             label: '灵动岛缩小态长度',
             onLiveChange: (v: number) => this.onIslandWidthDelta(v),
@@ -1052,7 +1075,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '宽度（纵向粗细）', detail: '微调缩小态胶囊的纵向高度，封面与音波条尺寸按比例同步缩放' })
-            Text(this.formatSignedVp(this.islandHeightDelta)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(this.formatSignedVp(this.islandHeightDelta)).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(this.islandHeightDelta !== 0, '重置灵动岛宽度', () => this.onIslandHeightDelta(0))
           }.width('100%').alignItems(VerticalAlign.Center)
           SmoothSlider({
@@ -1060,7 +1083,7 @@ export struct AlignedSettings {
             min: -8,
             max: 24,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             thumbColor: '#FFFFFF',
             label: '灵动岛缩小态宽度',
             onLiveChange: (v: number) => this.onIslandHeightDelta(v),
@@ -1071,7 +1094,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '水平位置偏移', detail: '向左或向右微调以精确对准前摄挖孔' })
-            Text(this.formatSignedVp(this.islandOffsetX, '右 +', '左 -')).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(this.formatSignedVp(this.islandOffsetX, '右 +', '左 -')).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(this.islandOffsetX !== 0, '重置水平位置偏移', () => this.onIslandOffsetX(0))
           }.width('100%').alignItems(VerticalAlign.Center)
           SmoothSlider({
@@ -1079,7 +1102,7 @@ export struct AlignedSettings {
             min: -80,
             max: 80,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             thumbColor: '#FFFFFF',
             label: '灵动岛水平位置偏移',
             onLiveChange: (v: number) => this.onIslandOffsetX(v),
@@ -1090,7 +1113,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '垂直位置偏移', detail: '向上或向下微调以精确覆盖物理镜头上下边缘' })
-            Text(this.formatSignedVp(this.islandOffsetY, '下 +', '上 -')).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(this.formatSignedVp(this.islandOffsetY, '下 +', '上 -')).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(this.islandOffsetY !== 0, '重置垂直位置偏移', () => this.onIslandOffsetY(0))
           }.width('100%').alignItems(VerticalAlign.Center)
           SmoothSlider({
@@ -1098,7 +1121,7 @@ export struct AlignedSettings {
             min: -16,
             max: 40,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             thumbColor: '#FFFFFF',
             label: '灵动岛垂直位置偏移',
             onLiveChange: (v: number) => this.onIslandOffsetY(v),
@@ -1164,7 +1187,7 @@ export struct AlignedSettings {
       Column({ space: 8 }) {
         Row({ space: 8 }) {
           this.copy({ title: '歌词字体大小', detail: '调节播放详情页歌词字号（55%–150%）' })
-          Text(`${Math.round((this.lyrics.scale ?? 1) * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+          Text(`${Math.round((this.lyrics.scale ?? 1) * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
           this.sliderResetButton(Math.abs((this.lyrics.scale ?? 1) - 1) > 0.01, '重置歌词字体大小', () => this.onScale(1))
         }.width('100%')
         SmoothSlider({
@@ -1172,7 +1195,7 @@ export struct AlignedSettings {
           min: 55,
           max: 150,
           step: 1,
-          selectedColor: ACCENT,
+          selectedColor: this.acc(),
           trackColor: '#38FFFFFF',
           thumbColor: TEXT,
           label: '歌词字体大小',
@@ -1184,7 +1207,7 @@ export struct AlignedSettings {
       Column({ space: 8 }) {
         Row({ space: 8 }) {
           this.copy({ title: '歌词行间距', detail: '调节歌词行距，英文与大字号下加大行距更舒展（85%–180%）' })
-          Text(`${Math.round((this.lyrics.lineSpacing ?? 1.2) * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+          Text(`${Math.round((this.lyrics.lineSpacing ?? 1.2) * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
           this.sliderResetButton(Math.abs((this.lyrics.lineSpacing ?? 1.2) - 1.2) > 0.01, '重置歌词行间距', () => this.onLineSpacing(1.2))
         }.width('100%')
         SmoothSlider({
@@ -1192,7 +1215,7 @@ export struct AlignedSettings {
           min: 85,
           max: 180,
           step: 1,
-          selectedColor: ACCENT,
+          selectedColor: this.acc(),
           trackColor: '#38FFFFFF',
           thumbColor: TEXT,
           label: '歌词行间距',
@@ -1210,11 +1233,11 @@ export struct AlignedSettings {
             Text(opt.label)
               .fontSize(12)
               .fontWeight((this.lyrics.maxLines ?? 0) === opt.count ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor((this.lyrics.maxLines ?? 0) === opt.count ? '#081018' : TEXT)
+              .fontColor((this.lyrics.maxLines ?? 0) === opt.count ? '#FFFFFF' : TEXT)
               .padding({ left: 12, right: 12, top: 7, bottom: 7 })
               .margin({ right: 8, bottom: 6 })
               .borderRadius(15)
-              .backgroundColor((this.lyrics.maxLines ?? 0) === opt.count ? ACCENT : '#16FFFFFF')
+              .backgroundColor((this.lyrics.maxLines ?? 0) === opt.count ? this.acc() : '#16FFFFFF')
               .onClick(() => this.onMaxLines(opt.count))
           }, (opt: LineLimitOption) => `${opt.count}`)
         }.width('100%')
@@ -1234,7 +1257,7 @@ export struct AlignedSettings {
             Row().width(26).height(26).borderRadius(13).backgroundColor(this.lyrics.primary)
               .border({ width: 1.5, color: '#60FFFFFF' })
             Text((this.lyrics.primary || '#7DD3FC').toUpperCase()).fontSize(13).fontColor(TEXT)
-            Text('调色 ›').fontSize(13).fontColor(ACCENT)
+            Text('调色 ›').fontSize(13).fontColor(this.acc())
           }
           .padding({ left: 10, right: 12, top: 6, bottom: 6 })
           .borderRadius(16)
@@ -1248,7 +1271,7 @@ export struct AlignedSettings {
               Row().width(26).height(26).borderRadius(13).backgroundColor(this.lyrics.secondary)
                 .border({ width: 1.5, color: '#60FFFFFF' })
               Text((this.lyrics.secondary || '#A5B4FC').toUpperCase()).fontSize(13).fontColor(TEXT)
-              Text('调色 ›').fontSize(13).fontColor(ACCENT)
+              Text('调色 ›').fontSize(13).fontColor(this.acc())
             }
             .padding({ left: 10, right: 12, top: 6, bottom: 6 })
             .borderRadius(16)
@@ -1269,7 +1292,7 @@ export struct AlignedSettings {
           min: -10000,
           max: 10000,
           step: 50,
-          selectedColor: ACCENT,
+          selectedColor: this.acc(),
           trackColor: '#38FFFFFF',
           thumbColor: TEXT,
           label: '歌词时间偏移',
@@ -1297,7 +1320,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '桌面歌词字号', detail: '独立缩放悬浮桌面歌词文字大小（默认 100%）' })
-            Text(`${Math.round(this.desktopLyricSize * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(`${Math.round(this.desktopLyricSize * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(Math.abs(this.desktopLyricSize - 1.0) > 0.005, '重置桌面歌词字号', () => this.onDesktopLyricSize(1.0))
           }.width('100%')
           SmoothSlider({
@@ -1305,7 +1328,7 @@ export struct AlignedSettings {
             min: 72,
             max: 155,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             trackColor: '#38FFFFFF',
             thumbColor: TEXT,
             label: '桌面歌词字号',
@@ -1336,7 +1359,7 @@ export struct AlignedSettings {
               Row().width(26).height(26).borderRadius(13).backgroundColor(this.desktopLyricColor)
                 .border({ width: 1.5, color: '#60FFFFFF' })
               Text((this.desktopLyricColor || '#7DD3FC').toUpperCase()).fontSize(13).fontColor(TEXT)
-              Text('调色 ›').fontSize(13).fontColor(ACCENT)
+              Text('调色 ›').fontSize(13).fontColor(this.acc())
             }
             .padding({ left: 10, right: 12, top: 6, bottom: 6 })
             .borderRadius(16)
@@ -1350,7 +1373,7 @@ export struct AlignedSettings {
                 Row().width(26).height(26).borderRadius(13).backgroundColor(this.desktopLyricColor2)
                   .border({ width: 1.5, color: '#60FFFFFF' })
                 Text((this.desktopLyricColor2 || '#A5B4FC').toUpperCase()).fontSize(13).fontColor(TEXT)
-                Text('调色 ›').fontSize(13).fontColor(ACCENT)
+                Text('调色 ›').fontSize(13).fontColor(this.acc())
               }
               .padding({ left: 10, right: 12, top: 6, bottom: 6 })
               .borderRadius(16)
@@ -1420,7 +1443,7 @@ export struct AlignedSettings {
         Row() {
           Text(this.bluetoothAudioConnected ? '已检测到蓝牙音频设备，播放歌曲时自动向车机同步歌词' : '未检测到蓝牙音频设备（连接车载蓝牙后将自动生效）')
             .fontSize(12)
-            .fontColor(this.bluetoothAudioConnected ? ACCENT : MUTED)
+            .fontColor(this.bluetoothAudioConnected ? this.acc() : MUTED)
             .width('100%')
         }.width('100%').padding({ left: 18, right: 18, top: 8, bottom: 14 })
       }
@@ -1479,9 +1502,9 @@ export struct AlignedSettings {
             Row({ space: 8 }) {
               Text('壁纸模式').fontSize(15).fontWeight(FontWeight.Medium).fontColor(TEXT)
               Text('Beta')
-                .fontSize(10).fontWeight(FontWeight.Bold).fontColor(ACCENT)
+                .fontSize(10).fontWeight(FontWeight.Bold).fontColor(this.acc())
                 .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                .borderRadius(8).backgroundColor('#2464D2FF')
+                .borderRadius(8).backgroundColor(this.accTint('24'))
             }
             Text('独立全屏透明舞台展示 MineRadio 3D / Folia 动效与歌词，主窗口可继续自由操作，按 Esc 可随时退出')
               .fontSize(12).fontColor(MUTED).width('100%')
@@ -1495,7 +1518,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '壁纸背景不透明度', detail: '0% 为完全透明（直接透出桌面，仅浮现动效与歌词），调高则增加封面雾化底色' })
-            Text(`${Math.round(this.wallpaperBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(`${Math.round(this.wallpaperBgOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(Math.abs(this.wallpaperBgOpacity - 0.42) > 0.005, '重置壁纸背景不透明度', () => this.onWallpaperBgOpacity(0.42))
           }.width('100%')
           SmoothSlider({
@@ -1503,7 +1526,7 @@ export struct AlignedSettings {
             min: 0,
             max: 100,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             trackColor: '#38FFFFFF',
             thumbColor: TEXT,
             label: '壁纸背景不透明度',
@@ -1514,7 +1537,7 @@ export struct AlignedSettings {
         Column({ space: 8 }) {
           Row({ space: 10 }) {
             this.copy({ title: '壁纸前景不透明度', detail: '调整桌面壁纸层中 3D 动效与歌词的整体可见度' })
-            Text(`${Math.round(this.wallpaperOverallOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(ACCENT)
+            Text(`${Math.round(this.wallpaperOverallOpacity * 100)}%`).fontSize(13).fontWeight(FontWeight.Medium).fontColor(this.acc())
             this.sliderResetButton(Math.abs(this.wallpaperOverallOpacity - 0.95) > 0.005, '重置壁纸前景不透明度', () => this.onWallpaperOverallOpacity(0.95))
           }.width('100%')
           SmoothSlider({
@@ -1522,7 +1545,7 @@ export struct AlignedSettings {
             min: 25,
             max: 100,
             step: 1,
-            selectedColor: ACCENT,
+            selectedColor: this.acc(),
             trackColor: '#38FFFFFF',
             thumbColor: TEXT,
             label: '壁纸前景不透明度',
@@ -1548,7 +1571,7 @@ export struct AlignedSettings {
         this.copy({ title: '自定义按键', detail: '点击右侧按键胶囊后直接按下新的组合键；按 Esc 取消，按 Backspace 清空' })
         Button('恢复默认')
           .attributeModifier(musicButtonPress).height(32).padding({ left: 12, right: 12 })
-          .fontSize(12).fontColor(ACCENT).backgroundColor('#2064D2FF').borderRadius(16)
+          .fontSize(12).fontColor(this.acc()).backgroundColor(this.accTint('20')).borderRadius(16)
           .onClick(() => {
             this.recordingShortcutId = '';
             this.shortcutConflictMsg = '';
@@ -1567,8 +1590,8 @@ export struct AlignedSettings {
             .padding({ left: 14, right: 14 })
             .fontSize(12)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.recordingShortcutId === item.id ? '#081018' : TEXT)
-            .backgroundColor(this.recordingShortcutId === item.id ? ACCENT : '#1AFFFFFF')
+            .fontColor(this.recordingShortcutId === item.id ? '#FFFFFF' : TEXT)
+            .backgroundColor(this.recordingShortcutId === item.id ? this.acc() : '#1AFFFFFF')
             .borderRadius(17)
             .onClick(() => {
               this.shortcutConflictMsg = '';
@@ -1605,7 +1628,7 @@ export struct AlignedSettings {
             })
           if (this.shortcuts[item.id] !== item.defaultKey) {
             Button('恢复')
-              .height(30).padding({ left: 8, right: 8 }).fontSize(11).fontColor(ACCENT)
+              .height(30).padding({ left: 8, right: 8 }).fontSize(11).fontColor(this.acc())
               .backgroundColor(Color.Transparent)
               .onClick(() => {
                 this.shortcutConflictMsg = '';
@@ -1717,8 +1740,8 @@ export struct AlignedSettings {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(this.onlineDeviceById(item.id) ? ACCENT : MUTED)
-              .backgroundColor(this.onlineDeviceById(item.id) ? '#2464D2FF' : $r('app.color.card_surface'))
+              .fontColor(this.onlineDeviceById(item.id) ? this.acc() : MUTED)
+              .backgroundColor(this.onlineDeviceById(item.id) ? this.accTint('24') : $r('app.color.card_surface'))
               .borderRadius(17)
               .enabled(this.onlineDeviceById(item.id) !== undefined)
               .onClick(() => {
@@ -1758,7 +1781,7 @@ export struct AlignedSettings {
               .attributeModifier(musicButtonPress)
               .height(34).padding({ left: 14, right: 14 })
               .fontSize(13).fontWeight(FontWeight.Medium)
-              .fontColor(ACCENT).backgroundColor('#2464D2FF')
+              .fontColor(this.acc()).backgroundColor(this.accTint('24'))
               .borderRadius(17)
               .onClick(() => this.onPair(device))
           }.width('100%').padding({ left: 18, right: 14, top: 14, bottom: 14 })
@@ -1770,12 +1793,12 @@ export struct AlignedSettings {
           .backgroundColor($r('app.color.card_surface')).borderRadius(12)
           .onChange((value: string) => { this.directTargetDraft = value; })
         Button('直连').attributeModifier(musicButtonPress).height(38).padding({ left: 14, right: 14 })
-          .fontSize(13).fontColor(ACCENT).backgroundColor('#2464D2FF').borderRadius(19)
+          .fontSize(13).fontColor(this.acc()).backgroundColor(this.accTint('24')).borderRadius(19)
           .enabled(!!this.directTargetDraft.trim())
           .onClick(() => this.onSendDirect(this.directTargetDraft.trim()))
       }.width('100%').padding(14)
     }.width('100%').backgroundColor($r('app.color.card_surface')).borderRadius(20)
-    if (this.message) { Text(this.message).fontSize(13).fontColor(ACCENT).width('100%').padding({ top: 12 }) }
+    if (this.message) { Text(this.message).fontSize(13).fontColor(this.acc()).width('100%').padding({ top: 12 }) }
   }
 
   private subPanelTransition(): TransitionEffect {
@@ -1975,10 +1998,10 @@ export struct AlignedSettings {
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
         Text(this.accountRecordFor(provider).loggedIn ? this.accountRecordFor(provider).vipLabel : '未登录')
           .fontSize(11).fontWeight(FontWeight.Medium)
-          .fontColor(this.accountRecordFor(provider).loggedIn && this.accountRecordFor(provider).isVip ? ACCENT : MUTED)
+          .fontColor(this.accountRecordFor(provider).loggedIn && this.accountRecordFor(provider).isVip ? this.acc() : MUTED)
           .padding({ left: 10, right: 10, top: 4, bottom: 4 })
           .borderRadius(999)
-          .backgroundColor(this.accountRecordFor(provider).loggedIn && this.accountRecordFor(provider).isVip ? '#2464D2FF' : '#14888888')
+          .backgroundColor(this.accountRecordFor(provider).loggedIn && this.accountRecordFor(provider).isVip ? this.accTint('24') : '#14888888')
       }.width('100%')
 
       Text(this.platformDetailText(this.accountRecordFor(provider))).fontSize(12).fontColor(MUTED).lineHeight(18).width('100%')
@@ -1991,7 +2014,7 @@ export struct AlignedSettings {
         if (this.accountRecordFor(provider).loggedIn) {
           Button(this.accountSyncingPlatform === provider ? '同步中…' : '同步歌单与会员').attributeModifier(musicButtonPress)
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_on_accent'))
-            .backgroundColor(ACCENT).borderRadius(20).height(40).layoutWeight(1)
+            .backgroundColor(this.acc()).borderRadius(20).height(40).layoutWeight(1)
             .enabled(this.accountSyncingPlatform !== provider)
             .onClick(() => this.onAccountSync(provider))
           Button('更多操作').attributeModifier(musicButtonPress)
@@ -2005,7 +2028,7 @@ export struct AlignedSettings {
         } else {
           Button('官方网页登录').attributeModifier(musicButtonPress)
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_on_accent'))
-            .backgroundColor(ACCENT).borderRadius(20).height(40).layoutWeight(1)
+            .backgroundColor(this.acc()).borderRadius(20).height(40).layoutWeight(1)
             .onClick(() => this.onAccountWebLogin(provider))
           Button('Cookie 登录').attributeModifier(musicButtonPress)
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor(TEXT)
@@ -2056,10 +2079,10 @@ export struct AlignedSettings {
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
         Text(this.huaweiStatus.loggedIn ? (this.huaweiStatus.membership?.isVip ? this.huaweiStatus.membership.planName : '已登录') : '未登录')
           .fontSize(11).fontWeight(FontWeight.Medium)
-          .fontColor(this.huaweiStatus.loggedIn && this.huaweiStatus.membership?.isVip ? ACCENT : MUTED)
+          .fontColor(this.huaweiStatus.loggedIn && this.huaweiStatus.membership?.isVip ? this.acc() : MUTED)
           .padding({ left: 10, right: 10, top: 4, bottom: 4 })
           .borderRadius(999)
-          .backgroundColor(this.huaweiStatus.loggedIn && this.huaweiStatus.membership?.isVip ? '#2464D2FF' : '#14888888')
+          .backgroundColor(this.huaweiStatus.loggedIn && this.huaweiStatus.membership?.isVip ? this.accTint('24') : '#14888888')
       }.width('100%')
 
       Text(this.huaweiAccountDetail()).fontSize(12).fontColor(MUTED).lineHeight(18).width('100%')
@@ -2085,7 +2108,7 @@ export struct AlignedSettings {
         } else if (this.huaweiStatus.loggedIn) {
           Button(this.huaweiStatus.syncing ? '同步中…' : '同步歌单与会员').attributeModifier(musicButtonPress)
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_on_accent'))
-            .backgroundColor(ACCENT).borderRadius(20).height(40).layoutWeight(1)
+            .backgroundColor(this.acc()).borderRadius(20).height(40).layoutWeight(1)
             .enabled(!this.huaweiStatus.syncing)
             .onClick(() => this.onHuaweiSync())
           Button('更多操作').attributeModifier(musicButtonPress)
@@ -2099,7 +2122,7 @@ export struct AlignedSettings {
         } else {
           Button(this.huaweiStatus.hasSavedCredential ? '一键自动续登' : '官方网页登录').attributeModifier(musicButtonPress)
             .fontSize(14).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_on_accent'))
-            .backgroundColor(ACCENT).borderRadius(20).height(40).layoutWeight(1)
+            .backgroundColor(this.acc()).borderRadius(20).height(40).layoutWeight(1)
             .onClick(() => {
               if (this.huaweiStatus.hasSavedCredential) this.onHuaweiReloginNow();
               else this.onHuaweiBrowserLogin();
@@ -2361,7 +2384,7 @@ export struct AccountsPlatformChipsBar {
               .fontSize(10)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.selectedAccountTab === item.id ? ON_ACCENT : ACCENT)
-              .backgroundColor(this.selectedAccountTab === item.id ? '#28081018' : '#2864D2FF')
+              .backgroundColor(this.selectedAccountTab === item.id ? '#28081018' : accentTint('28'))
               .borderRadius(8)
               .padding({ left: 5, right: 5, top: 1, bottom: 1 })
           } else if (this.isLoggedIn(item.id)) {

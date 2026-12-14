@@ -726,8 +726,8 @@ private fun IslandMiniCover(pb: LanPlaybackSummary, sizeDp: Int, radiusDp: Float
         modifier = Modifier
             .size(sizeDp.dp)
             .clip(shape)
-            .background(Color(0x2864D2FF))
-            .border(0.75.dp, if (pb.playing) Color(0x6664D2FF) else Color(0x28FFFFFF), shape),
+            .background(ACCENT.copy(alpha = 0x28 / 255f))
+            .border(0.75.dp, if (pb.playing) ACCENT.copy(alpha = 0x66 / 255f) else Color(0x28FFFFFF), shape),
         contentAlignment = Alignment.Center,
     ) {
         if (pb.coverUrl.isNotEmpty()) {
@@ -787,7 +787,7 @@ private fun IslandMultiBadge(peerCount: Int, compactHeightDp: Float) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(radius.dp))
-            .background(Color(0x2864D2FF))
+            .background(ACCENT.copy(alpha = 0x28 / 255f))
             .padding(horizontal = padH.dp, vertical = 1.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -981,8 +981,8 @@ private fun IslandExpandedBody(
                         modifier = Modifier
                             .height(24.dp)
                             .clip(pillShape)
-                            .background(if (active) Color(0x2864D2FF) else subtleBg)
-                            .border(0.75.dp, if (active) Color(0x8864D2FF) else Color.Transparent, pillShape)
+                            .background(if (active) ACCENT.copy(alpha = 0x28 / 255f) else subtleBg)
+                            .border(0.75.dp, if (active) ACCENT.copy(alpha = 0x88 / 255f) else Color.Transparent, pillShape)
                             .clickable(enabled = enabled) { onSelectPeer(dev) }
                             .padding(horizontal = 9.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),

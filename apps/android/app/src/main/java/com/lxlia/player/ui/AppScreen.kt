@@ -837,12 +837,14 @@ fun AppScreen(
                                     "primary" -> "选择歌词主色"
                                     "secondary" -> "选择歌词辅色"
                                     "desktop-primary" -> "选择桌面歌词主色"
+                                    "accent" -> "选择强调色"
                                     else -> "选择桌面歌词辅色"
                                 }
                                 val initHex = when (target) {
                                     "primary" -> viewModel.lyricPrefs.primary
                                     "secondary" -> viewModel.lyricPrefs.secondary
                                     "desktop-primary" -> viewModel.mobileDesktopLyricColor
+                                    "accent" -> viewModel.accentColor.ifEmpty { "#0079FF" }
                                     else -> viewModel.mobileDesktopLyricColor2
                                 }
                                 ColorPickerDialog(
@@ -855,6 +857,7 @@ fun AppScreen(
                                             "primary" -> viewModel.setLyricPrimary(hex)
                                             "secondary" -> viewModel.setLyricSecondary(hex)
                                             "desktop-primary" -> viewModel.setMobileDesktopLyricColor(hex)
+                                            "accent" -> viewModel.setAccentColor(hex)
                                             else -> viewModel.setMobileDesktopLyricColor2(hex)
                                         }
                                         viewModel.colorPickerTarget = ""

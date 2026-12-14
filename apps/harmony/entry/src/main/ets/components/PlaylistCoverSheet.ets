@@ -73,7 +73,7 @@ export struct PlaylistCoverSheet {
                     .width('100%').aspectRatio(1).borderRadius(12).objectFit(ImageFit.Cover)
                   if (this.playlist.customCover === item.cover) {
                     Text('✓')
-                      .fontSize(12).fontWeight(FontWeight.Bold).fontColor('#081018')
+                      .fontSize(12).fontWeight(FontWeight.Bold).fontColor(ON_ACCENT)
                       .width(22).height(22).textAlign(TextAlign.Center)
                       .backgroundColor(ACCENT).borderRadius(11).margin(6)
                   }

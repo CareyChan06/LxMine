@@ -175,7 +175,7 @@ export struct LandscapeDock {
           if (this.song?.coverUrl) { Image(this.song.coverUrl).width('100%').height('100%').objectFit(ImageFit.Cover) }
         }.width(this.coverSize() - 8).height(this.coverSize() - 8).borderRadius(24).clip(true)
         Progress({ value: Math.min(this.positionMs, this.duration), total: Math.max(1, this.duration), type: ProgressType.Ring })
-          .width(this.coverSize()).height(this.coverSize()).color(new LinearGradient([{ color: '#64D2FF', offset: 0 }, { color: this.colorLast, offset: 1 }]))
+          .width(this.coverSize()).height(this.coverSize()).color(new LinearGradient([{ color: ACCENT, offset: 0 }, { color: this.colorLast, offset: 1 }]))
           .backgroundColor('#55FFFFFF').style({ strokeWidth: 3, enableSmoothEffect: true }).hitTestBehavior(HitTestMode.None)
       }.width(this.coverSize()).height(this.coverSize())
         .onClick(() => { if (this.song) this.onPlayer(); })

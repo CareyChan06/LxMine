@@ -3,7 +3,7 @@ import { Song } from '../model/Song';
 import { MusicPlaylist, songKey } from '../services/MusicLibrary';
 import { LIBRARY_PLATFORM_TABS, LibraryPlatformTabSpec, libraryPlaylistOwner } from './LibraryView';
 import { MaterialBall, musicButtonPress } from './MaterialControls';
-import { ACCENT, ON_ACCENT, TEXT, MUTED } from './Theme';
+import { ACCENT, ON_ACCENT, accentTint, accentColorHex, TEXT, MUTED } from './Theme';
 
 export interface AddPlatformOption {
   id: string;
@@ -243,7 +243,7 @@ export struct AddToPlaylistSheet {
                         .fontColor(ACCENT)
                         .padding({ left: 8, right: 8, top: 3, bottom: 3 })
                         .borderRadius(9)
-                        .backgroundColor('#1F64D2FF')
+                        .backgroundColor(accentTint('1F'))
                     } else {
                       Text('添加')
                         .fontSize(12)
@@ -251,7 +251,7 @@ export struct AddToPlaylistSheet {
                         .fontColor(ACCENT)
                         .padding({ left: 10, right: 10, top: 5, bottom: 5 })
                         .borderRadius(12)
-                        .backgroundColor('#1F64D2FF')
+                        .backgroundColor(accentTint('1F'))
                     }
                   }
                     .width('100%')

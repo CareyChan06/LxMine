@@ -640,6 +640,26 @@ private fun AppearanceSettingsPanel(vm: AppViewModel) {
             current = vm.appearance,
             onSelect = { vm.appearance = it; vm.save() },
         )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowCopy(
+                title = "强调色",
+                detail = "全局按钮、选中态与高亮统一强调色（歌词、舞台与封面取色不受影响）；强调色底始终配白字保证可读",
+                modifier = Modifier.weight(1f),
+            )
+            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(ACCENT))
+            Box(
+                modifier = Modifier.pressDeform().clip(RoundedCornerShape(16.dp)).background(ACCENT).clickable { vm.colorPickerTarget = "accent" }.padding(horizontal = 12.dp, vertical = 7.dp),
+            ) { Text("自定义", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ON_ACCENT) }
+            if (vm.accentColor.isNotEmpty()) {
+                Box(
+                    modifier = Modifier.pressDeform().clip(RoundedCornerShape(16.dp)).background(CHIP_BG).clickable { vm.setAccentColor("") }.padding(horizontal = 12.dp, vertical = 7.dp),
+                ) { Text("恢复默认", fontSize = 12.sp, color = TEXT) }
+            }
+        }
         val styleIndex = MINE_RADIO_MODES.indexOfFirst { it.id == vm.styleName }.coerceAtLeast(0)
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),

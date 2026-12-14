@@ -1,4 +1,4 @@
-import { ACCENT, INK, MUTED, TEXT } from './Theme';
+import { ACCENT, accentTint, accentColorHex, INK, MUTED, TEXT } from './Theme';
 import { musicButtonPress, musicMaterial } from './MaterialControls';
 import { SmoothSlider } from './SmoothSlider';
 import { LanDevice } from '../services/LanDiscovery';
@@ -200,7 +200,7 @@ export struct SoundfieldSheet {
             .margin({ right: 8, bottom: 8 })
             .fontSize(12.5)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.state.preset === preset.id ? '#081018' : TEXT)
+            .fontColor(this.state.preset === preset.id ? '#FFFFFF' : TEXT)
             .backgroundColor(this.state.preset === preset.id ? ACCENT : $r('app.color.card_surface'))
             .borderRadius(16)
             .onClick(() => this.onApplyPreset(preset.id))
@@ -425,7 +425,7 @@ export struct SoundfieldSheet {
                 .attributeModifier(musicButtonPress)
                 .height(32).padding({ left: 13, right: 13 })
                 .fontSize(12.5).fontWeight(FontWeight.Medium)
-                .fontColor('#081018').backgroundColor(ACCENT).borderRadius(16)
+                .fontColor('#FFFFFF').backgroundColor(ACCENT).borderRadius(16)
                 .onClick(() => {
                   this.onInvite(dev.id);
                   this.selectedId = dev.id;
@@ -455,7 +455,7 @@ export struct SoundfieldSheet {
             .attributeModifier(musicButtonPress)
             .height(40).padding({ left: 14, right: 14 })
             .fontSize(13).fontWeight(FontWeight.Medium)
-            .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(14)
+            .fontColor(ACCENT).backgroundColor(accentTint('22')).borderRadius(14)
             .onClick(() => {
               this.onSaveRoomPreset(this.presetDraft);
               this.presetDraft = '';
@@ -476,7 +476,7 @@ export struct SoundfieldSheet {
                 .attributeModifier(musicButtonPress)
                 .height(32).padding({ left: 12, right: 12 })
                 .fontSize(12).fontWeight(FontWeight.Medium)
-                .fontColor('#081018').backgroundColor(ACCENT).borderRadius(16)
+                .fontColor('#FFFFFF').backgroundColor(ACCENT).borderRadius(16)
                 .onClick(() => this.onApplyRoomPreset(p.id, p.name))
               Button('删除')
                 .attributeModifier(musicButtonPress)
@@ -525,7 +525,7 @@ export struct SoundfieldSheet {
           .attributeModifier(musicButtonPress)
           .height(32).padding({ left: 12, right: 12 })
           .fontSize(12.5).fontWeight(FontWeight.Medium)
-          .fontColor(ACCENT).backgroundColor('#2264D2FF').borderRadius(16)
+          .fontColor(ACCENT).backgroundColor(accentTint('22')).borderRadius(16)
           .onClick(() => this.onChime(sel.id))
         if (this.state.nodes.length > 1) {
           Button(sel.isSelf ? '退出' : '移出')
@@ -551,7 +551,7 @@ export struct SoundfieldSheet {
             .height(30).padding({ left: 10, right: 10 })
             .margin({ right: 6, bottom: 6 })
             .fontSize(12).fontWeight(FontWeight.Medium)
-            .fontColor(sel.role === opt.id ? '#081018' : TEXT)
+            .fontColor(sel.role === opt.id ? '#FFFFFF' : TEXT)
             .backgroundColor(sel.role === opt.id ? ACCENT : '#16FFFFFF')
             .borderRadius(15)
             .onClick(() => this.onUpdateNode(sel.id, { role: opt.id }))

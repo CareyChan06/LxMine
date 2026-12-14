@@ -1425,7 +1425,7 @@ internal fun IncomingSyncDialog(vm: AppViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(if (AppAppearance.light) Color(0x140A66C2) else Color(0x1F64D2FF))
+                    .background(ACCENT.copy(alpha = if (AppAppearance.light) 0x14 / 255f else 0x1F / 255f))
                     .padding(vertical = 12.dp, horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

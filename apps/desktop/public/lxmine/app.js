@@ -415,6 +415,26 @@
     if (stageMetaPushTimer) return;
     stageMetaPushTimer = setTimeout(() => { stageMetaPushTimer = 0; pushStageMetadata(); }, delayMs);
   }
+  function applyAccentColor() {
+    const raw = String(S.accentColor || '').toLowerCase();
+    const rs = document.documentElement.style;
+    if (/^#[0-9a-f]{6}$/.test(raw) && raw !== '#0079ff') {
+      rs.setProperty('--accent', raw);
+      rs.setProperty('--accent-rgb', `${parseInt(raw.slice(1, 3), 16)}, ${parseInt(raw.slice(3, 5), 16)}, ${parseInt(raw.slice(5, 7), 16)}`);
+      const ar = parseInt(raw.slice(1, 3), 16), ag = parseInt(raw.slice(3, 5), 16), ab = parseInt(raw.slice(5, 7), 16);
+      const lum = (0.299 * ar + 0.587 * ag + 0.114 * ab) / 255;
+      if (lum > 0.58) {
+        const dim = (c) => Math.min(255, Math.round(c * 0.22)).toString(16).padStart(2, '0');
+        rs.setProperty('--on-accent', `#${dim(ar)}${dim(ag)}${dim(ab)}`);
+      } else {
+        rs.removeProperty('--on-accent');
+      }
+    } else {
+      rs.removeProperty('--accent');
+      rs.removeProperty('--accent-rgb');
+      rs.removeProperty('--on-accent');
+    }
+  }
   function saveStore() {
     if (saveStoreTimer) { clearTimeout(saveStoreTimer); saveStoreTimer = 0; }
     try {
@@ -423,7 +443,7 @@
         stageBgOpacity: S.stageBgOpacity, stageBgMode: S.stageBgMode, stageBgBlur: S.stageBgBlur, stageBgScale: S.stageBgScale,
         pageBgOpacity: S.pageBgOpacity, pageBgMode: S.pageBgMode, pageBgBlur: S.pageBgBlur, pageBgScale: S.pageBgScale,
         wallpaperBgOpacity: S.wallpaperBgOpacity, wallpaperOverallOpacity: S.wallpaperOverallOpacity,
-        lyricOffset: S.lyricOffset, appearance: S.appearance, resumeOnStartup: S.resumeOnStartup === true, startupAnimation: S.startupAnimation,
+        lyricOffset: S.lyricOffset, appearance: S.appearance, accentColor: S.accentColor || '', resumeOnStartup: S.resumeOnStartup === true, startupAnimation: S.startupAnimation,
         refreshAlgoOnDoubleTap: S.refreshAlgoOnDoubleTap !== false, algoRefreshSeed: S.algoRefreshSeed,
         desktopLyrics: S.desktopLyrics, desktopLyricsLocked:S.desktopLyricsLocked, wallpaperMode: S.wallpaperMode, closeToTray: S.closeToTray, launchAtStartup: S.launchAtStartup, lanAutoSync: S.lanAutoSync === true, lanHandoffEnabled: S.lanHandoffEnabled !== false, islandPrefs: normalizeIslandPrefs(S.islandPrefs),
         favorites: S.favorites, recentlyPlayed: S.recentlyPlayed, searchHistory: S.searchHistory, volume: S.volume,
@@ -1253,6 +1273,7 @@
   }
   function pushStagePresentation() {
     applyAppearance();
+    applyAccentColor();
     const active = window.desktopWindow ? stageWindowVisible : !document.hidden;
     const effStyle = effectiveStyleName();
     const isFolia = String(effStyle || '').startsWith('folia-');
@@ -11357,6 +11378,44 @@
     themeCard.appendChild(settingSelect('外观', '全局深浅色配色，页面自定义背景蒙层自动适配可读性', [['dark', '深色'], ['light', '浅色'], ['system', '跟随系统']], S.appearance, value => {
       S.appearance = value; saveStore(); applyAppearance();
     }));
+    const accentRow = h('div', 'setting-row');
+    const accentCopy = h('div', 'copy');
+    accentCopy.append(h('strong', '', '强调色'), h('small', '', '全局按钮、选中态与高亮统一强调色（歌词、舞台与封面取色不受影响）；强调色底始终配白字保证可读'));
+    const accentWrap = h('div', '');
+    accentWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex:none';
+    const accentBtn = h('button', 'setting-select-trigger glass light');
+    accentBtn.type = 'button'; accentBtn.setAttribute('aria-label', '自定义强调色');
+    const accentDot = h('span', '');
+    accentDot.style.cssText = 'width:14px;height:14px;border-radius:50%;flex:none;background:var(--accent);box-shadow:0 0 0 1px rgba(255,255,255,.28)';
+    const accentVal = h('span', 'value', (S.accentColor || '#0079FF').toUpperCase());
+    accentBtn.append(accentDot, accentVal);
+    accentBtn.onclick = () => {
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.value = (S.accentColor || '#0079ff').toLowerCase();
+      picker.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+      picker.onchange = () => {
+        const hex = String(picker.value || '').toLowerCase();
+        picker.remove();
+        if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+        S.accentColor = hex === '#0079ff' ? '' : hex;
+        saveStore(); applyAccentColor();
+        renderAppearanceSettings();
+        notify('强调色：' + hex.toUpperCase());
+      };
+      document.body.appendChild(picker);
+      picker.click();
+      setTimeout(() => picker.remove(), 6000);
+    };
+    accentWrap.appendChild(accentBtn);
+    if (S.accentColor) {
+      const accentReset = h('button', 'pill-btn', '恢复默认');
+      accentReset.type = 'button';
+      accentReset.onclick = () => { S.accentColor = ''; saveStore(); applyAccentColor(); renderAppearanceSettings(); notify('已恢复默认强调色'); };
+      accentWrap.appendChild(accentReset);
+    }
+    accentRow.append(accentCopy, accentWrap);
+    themeCard.appendChild(accentRow);
 
     const styleRow = h('div', 'setting-row');
     const styleCopy = h('div', 'copy');
@@ -16965,6 +17024,7 @@
     syncGlobalShortcuts();
     initRetainedPcModes();
     applyPageCustomBg();
+    applyAccentColor();
     if (S.audioFx && (S.audioFx.active || (S.audioFx.spatialMode && S.audioFx.spatialMode !== 'off'))) applyAudioFx(S.audioFx, false);
     if (S.styleName === SMART_MODE_ID) updateSmartStage(false);
     applyLyricTheme();
