@@ -11,3 +11,5 @@ entry/oh_modules/
 *.cer
 # DevEco writes local signing material/passwords here. Share the template only.
 build-profile.json5
+# Entry-level profile carries no signing material and is required to build a fresh clone.
+!entry/build-profile.json5
