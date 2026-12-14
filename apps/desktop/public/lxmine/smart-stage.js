@@ -154,6 +154,9 @@
       case 'folia-cappella':
         affinity = f.acgBright * 0.80 + f.hiphop * 0.40 + f.rainUrban * 0.32;
         break;
+      case 'folia-wavelight':
+        affinity = f.rainUrban * 0.74 + f.electronic * 0.52 + f.ballad * 0.30;
+        break;
       default:
         affinity = 0;
         break;

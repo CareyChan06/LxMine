@@ -155,6 +155,7 @@ object SmartStageSelector {
             "folia-tilt" -> f.hiphop * 0.78 + f.electronic * 0.64 + f.rockDark * 0.38
             "folia-classic" -> f.ballad * 0.64 + f.acgBright * 0.52
             "folia-cappella" -> f.acgBright * 0.80 + f.hiphop * 0.40 + f.rainUrban * 0.32
+            "folia-wavelight" -> f.rainUrban * 0.74 + f.electronic * 0.52 + f.ballad * 0.30
             else -> 0.0
         }
         val spread = hashUnit("$seedKey|mode|$id")

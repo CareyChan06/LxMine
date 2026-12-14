@@ -21,7 +21,8 @@
     ['folia-lumiere', 'Folia · 绘光'], ['folia-monet', 'Folia · Monet'],
     ['folia-cadenza', 'Folia · Mindscape'], ['folia-claddagh', 'Folia · Claddagh'],
     ['folia-tilt', 'Folia · Tilt'], ['folia-classic', 'Folia · Luminous'],
-    ['folia-cappella', 'Folia · Cappella']
+    ['folia-cappella', 'Folia · Cappella'],
+    ['folia-wavelight', 'Folia · 动感波光']
   ];
   const PLATFORMS = [
     ['all', '聚合', 'all'], ['tx', 'QQ 音乐', 'qq'], ['wy', '网易云音乐', 'netease'], ['kg', '酷狗音乐', 'kugou'], ['kw', '酷我音乐', 'kuwo']

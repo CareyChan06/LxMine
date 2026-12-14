@@ -159,6 +159,8 @@ function scoreMode(modeId: string, f: SongSemanticFeatures, seedKey: string): nu
     affinity = f.ballad * 0.64 + f.acgBright * 0.52;
   } else if (modeId === 'folia-cappella') {
     affinity = f.acgBright * 0.80 + f.hiphop * 0.40 + f.rainUrban * 0.32;
+  } else if (modeId === 'folia-wavelight') {
+    affinity = f.rainUrban * 0.74 + f.electronic * 0.52 + f.ballad * 0.30;
   }
   const spread = hashUnit(`${seedKey}|mode|${modeId}`);
   return affinity * 0.36 + spread * 0.74;

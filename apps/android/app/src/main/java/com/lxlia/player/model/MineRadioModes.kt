@@ -1,6 +1,6 @@
 package com.lxlia.player.model
 
-const val MINE_STAGE_REVISION = "5edc5e7097c647c0"
+const val MINE_STAGE_REVISION = "30241e433942aac9"
 
 data class MineRadioMode(val id: String, val label: String)
 
@@ -33,4 +33,5 @@ val MINE_RADIO_MODES: List<MineRadioMode> = listOf(
     MineRadioMode("folia-tilt", "Folia · Tilt"),
     MineRadioMode("folia-classic", "Folia · Luminous"),
     MineRadioMode("folia-cappella", "Folia · Cappella"),
+    MineRadioMode("folia-wavelight", "Folia · 动感波光"),
 )

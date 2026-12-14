@@ -68,6 +68,7 @@ const loaders = {
   tilt: () => import('../components/visualizer/tilt/VisualizerTilt'),
   classic: () => import('../components/visualizer/classic/Visualizer'),
   cappella: () => import('../components/visualizer/cappella/VisualizerCappella'),
+  wavelight: () => import('../components/visualizer/wavelight/VisualizerWaveLight'),
 } as const;
 
 type FoliaStageModeKey = keyof typeof loaders;

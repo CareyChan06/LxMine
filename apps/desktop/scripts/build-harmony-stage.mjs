@@ -72,6 +72,7 @@ const foliaModes = [
   { id: 'folia-tilt', label: 'Folia · Tilt' },
   { id: 'folia-classic', label: 'Folia · Luminous' },
   { id: 'folia-cappella', label: 'Folia · Cappella' },
+  { id: 'folia-wavelight', label: 'Folia · 动感波光' },
 ];
 const modes = [
   { id: 'smart-auto', label: '随声绘色' },
