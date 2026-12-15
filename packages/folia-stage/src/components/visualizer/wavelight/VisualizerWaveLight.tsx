@@ -347,6 +347,11 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
     // centre of OUR container. When the containing block is already correct
     // every delta is zero and this is a no-op.
     let kFontPx = 0;
+    // Typography snapshot (set by applyTypography) — the per-line fit pass in
+    // renderText needs the same stack/weight/base to measure and shrink with.
+    let fontStack = 'system-ui, -apple-system, "PingFang SC", sans-serif';
+    let fontWeightCss = '700';
+    let heroBasePx = 0;
     // The cover's dominant colour drives everything; null until extracted
     // (or when the artwork cannot be read), then the theme accent is used.
     let coverColor: string | null = null;
@@ -688,6 +693,147 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
         // Watermark size depends on the length of the picked run and is set in
         // renderText; only the scale factor matters here.
         translationEl.style.fontSize = `${Math.round(base * 0.4)}px`;
+        // Snapshot for the per-line fit pass (renderText shrinks `base` when the
+        // line would wrap past the cap — most visible on narrow portrait screens).
+        fontStack = stack;
+        fontWeightCss = String(weight);
+        heroBasePx = base;
+    };
+
+    // ---- long-line fit ------------------------------------------------------
+    // The reference runs the hero line at ~8.5% of the page height, which is
+    // fine for normal lines but a long line on a narrow (portrait) screen —
+    // possibly multiplied by the user's lyric font scale — wrapped into eight
+    // or nine stacked lines and spilled over the page. Cap the hero (portrait
+    // four lines, landscape two — the landscape height budget is tight) and
+    // shrink the font until the rendered block actually fits, then rescale the
+    // translation from the fitted size. Same fit-then-shrink shape as the
+    // watermark sizing above and the `fume` visualizer's measure pass.
+    let fitMeasureCanvas: HTMLCanvasElement | null = null;
+    const measureLineWidth = (text: string, fontPx: number) => {
+        if (!fitMeasureCanvas) fitMeasureCanvas = document.createElement('canvas');
+        const mctx = fitMeasureCanvas.getContext('2d');
+        // Canvas font shorthand tolerates the theme stack verbatim; a parse miss
+        // only costs the analytic shortcut, the DOM loop below still fits.
+        if (!mctx) return Array.from(text).length * fontPx; // CJK-ish fallback
+        mctx.font = `${fontWeightCss} ${fontPx}px ${fontStack}`;
+        return mctx.measureText(text).width;
+    };
+    /** Shrink `el`'s font until its rendered block fits maxLines at availW. */
+    const fitElementLines = (
+        el: HTMLElement,
+        wantPx: number,
+        availW: number,
+        maxLines: number,
+        minPx: number,
+        lineHeight: number,
+        text: string,
+    ) => {
+        let fs = wantPx;
+        // Analytic first pass: width scales with font size, so one multiply lands
+        // within a hair of the fit for CJK (per-character wrapping).
+        const w = measureLineWidth(text, fs);
+        if (w > availW * maxLines) {
+            fs = Math.max(minPx, fs * (availW * maxLines) / (w * 1.03));
+        }
+        // DOM verification: balanced wrapping, latin words that refuse to split
+        // and stray kerning waste width — iterate on the real box.
+        for (let i = 0; i < 6 && fs > minPx; i++) {
+            el.style.fontSize = `${fs}px`;
+            const budget = maxLines * fs * lineHeight;
+            if (el.offsetHeight <= budget + 1) break;
+            fs = Math.max(minPx, fs * (budget / el.offsetHeight) * 0.97);
+        }
+        el.style.fontSize = `${fs}px`;
+        return fs;
+    };
+
+    /**
+     * Phrase-aware hard wrapping. Some providers merge whole phrases into ONE
+     * line separated by spaces (「我带着比身体重的行李 游入尼罗河底 …」); the CSS
+     * flow then chops them wherever width demands, mid-phrase. Measure the
+     * phrases, binary-search the largest font whose greedy packing honours the
+     * line cap, and hard-break those space runs so every break lands on a
+     * phrase boundary. Returns the chosen font size and planned line count, or
+     * null when the line is not phrase-wrappable (no spaces, or one phrase
+     * wider than the page even at the floor) — the caller keeps the old
+     * free-wrap fit in that case.
+     */
+    const phraseWrapLine = (
+        el: HTMLElement,
+        text: string,
+        availW: number,
+        maxLines: number,
+        wantPx: number,
+        minPx: number,
+    ): { fs: number; lines: number } | null => {
+        // split keeps whitespace runs between parts (leading/trailing text is
+        // already trimmed by the caller).
+        const chunks = text.split(/(\s+)/u);
+        const parts: string[] = [];
+        const runs: string[] = [];
+        chunks.forEach((chunk, i) => { if (i % 2 === 0) parts.push(chunk); else runs.push(chunk); });
+        if (parts.length < 2) return null;
+        const pw = parts.map((p) => Math.max(1, measureLineWidth(p, wantPx)));
+        const rw = runs.map((r) => Math.max(1, measureLineWidth(r, wantPx)));
+
+        // Widths scale linearly with the font, so one pass predicts the layout.
+        const pack = (fs: number) => {
+            const scale = fs / wantPx;
+            let lines = 1;
+            let cur = 0;
+            for (let i = 0; i < parts.length; i++) {
+                const w = pw[i] * scale;
+                if (w > availW + 0.5) return null; // one phrase never fits
+                const gap = cur > 0 ? rw[i - 1] * scale : 0;
+                if (cur + gap + w > availW) { lines += 1; cur = w; } else cur += gap + w;
+            }
+            return lines <= maxLines ? lines : null;
+        };
+        if (pack(minPx) === null) return null;
+        let fs = minPx;
+        let hi = wantPx;
+        for (let i = 0; i < 14; i++) {
+            const mid = (fs + hi) / 2;
+            if (pack(mid) !== null) fs = mid; else hi = mid;
+        }
+
+        // Re-run the pack at the chosen size to learn where the lines start.
+        const scale = fs / wantPx;
+        const lineStarts: number[] = [];
+        let cur = 0;
+        for (let i = 0; i < parts.length; i++) {
+            const w = pw[i] * scale;
+            const gap = cur > 0 ? rw[i - 1] * scale : 0;
+            if (cur + gap + w > availW) { lineStarts.push(i); cur = w; } else cur += gap + w;
+        }
+
+        // Map phrase runs onto the token spans: the k-th all-whitespace span
+        // run sits between part k-1 and part k. Drop stale <br>s from a
+        // previous fit (a resize re-fits with a different width), then insert
+        // backwards so earlier child indices stay valid.
+        el.querySelectorAll('br').forEach((br) => br.remove());
+        const kids = Array.from(el.childNodes);
+        const isSpace = (n: Node) => /^\s+$/u.test(n.textContent || '');
+        const runEnd: number[] = [];
+        let ci = 0;
+        let part = 0;
+        while (ci < kids.length) {
+            while (ci < kids.length && !isSpace(kids[ci])) ci += 1;
+            const runStart = ci;
+            while (ci < kids.length && isSpace(kids[ci])) ci += 1;
+            if (ci > runStart) { part += 1; runEnd[part] = ci - 1; }
+        }
+        for (let i = lineStarts.length - 1; i >= 0; i--) {
+            const start = lineStarts[i];
+            // runEnd[j] is 1-based: the j-th whitespace run sits between part
+            // j-1 and part j, so the break before part `start` goes right after
+            // runEnd[start].
+            if (!start || runEnd[start] === undefined) continue;
+            el.insertBefore(document.createElement('br'), kids[runEnd[start] + 1] ?? null);
+        }
+        el.style.fontSize = `${Math.round(fs)}px`;
+        return { fs, lines: lineStarts.length + 1 };
     };
 
     // ---- text --------------------------------------------------------------
@@ -969,6 +1115,29 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
         // they can converge in with per-character stagger.
         if (changed) buildLine(text);
 
+        // Portrait-safe hero fit: portrait stacks at most four lines, landscape
+        // two (short page); longer lines shrink the font instead of spilling
+        // over the page. The floor keeps even an over-long line readable and
+        // the block bounded; past it CSS wraps the remainder the old way.
+        // Some providers merge whole phrases into ONE line separated by spaces
+        // (「我带着比身体重的行李 游入尼罗河底 …」) — hard-break those spaces at
+        // measured phrase boundaries instead of letting the flow chop phrases
+        // mid-word; free CSS wrapping stays as the fallback for lines that
+        // cannot be phrase-packed (one phrase wider than the page).
+        lineEl.style.wordBreak = 'normal';
+        const heroMin = Math.max(15, Math.min(heroBasePx, height * 0.03));
+        const heroLines = width < height ? 4 : 2;
+        // Space-merged phrase lines get one extra portrait line so each phrase
+        // keeps its own line at a larger font, rather than shrinking to pack.
+        const wrapLines = heroLines + (width < height ? 1 : 0);
+        const packed = phraseWrapLine(lineEl, text, width * 0.86, wrapLines, heroBasePx, heroMin);
+        // Verify against the PLANNED line count, not the cap: if the DOM wraps
+        // more than planned (canvas metrics run a hair narrow for bold CJK),
+        // the fit loop shrinks the font until every hard-broken line holds.
+        const heroPx = packed
+            ? fitElementLines(lineEl, packed.fs, width * 0.86, packed.lines, Math.round(heroMin * 0.7), 1.3, text)
+            : fitElementLines(lineEl, heroBasePx, width * 0.86, heroLines, heroMin, 1.3, text);
+
         keywordEl.textContent = keyword;
         keywordEl.style.display = keyword && showText && s.keyword ? '' : 'none';
         // Fit the watermark: shrink it when the hero word is long, so even a
@@ -992,6 +1161,16 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
         alignTextLayers();
         translationEl.textContent = translation;
         translationEl.style.display = translation && showText ? '' : 'none';
+        // Translation follows the fitted hero size (its 70% column can also
+        // stack on long foreign-song lines), and is aligned after content —
+        // alignTextLayers measures the box it is about to place.
+        if (translation) {
+            const trWant = Math.round(heroPx * 0.4);
+            fitElementLines(
+                translationEl, trWant, width * 0.7, 2, Math.min(trWant, 12), 1.5, translation,
+            );
+            alignTextLayers();
+        }
 
         // The keyword leads (it is the focal character), the line's characters
         // converge behind it; the translation just fades. The spans animate by

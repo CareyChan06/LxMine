@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-Dp5g23tO.js";
