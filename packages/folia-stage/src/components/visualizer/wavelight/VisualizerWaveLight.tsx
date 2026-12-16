@@ -752,11 +752,12 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
      * Phrase-aware hard wrapping. Some providers merge whole phrases into ONE
      * line separated by spaces (「我带着比身体重的行李 游入尼罗河底 …」); the CSS
      * flow then chops them wherever width demands, mid-phrase. Measure the
-     * phrases, binary-search the largest font whose greedy packing honours the
-     * line cap, and hard-break those space runs so every break lands on a
+     * phrases, binary-search the largest font whose greedy packing stays
+     * within the line cap (over-wide phrases free-wrap instead of forcing a
+     * shrink), and hard-break those space runs so every break lands on a
      * phrase boundary. Returns the chosen font size and planned line count, or
-     * null when the line is not phrase-wrappable (no spaces, or one phrase
-     * wider than the page even at the floor) — the caller keeps the old
+     * null when the line is not phrase-wrappable (no spaces, or even at the
+     * floor the block exceeds the cap) — the caller keeps the old
      * free-wrap fit in that case.
      */
     const phraseWrapLine = (
@@ -776,37 +777,60 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
         if (parts.length < 2) return null;
         const pw = parts.map((p) => Math.max(1, measureLineWidth(p, wantPx)));
         const rw = runs.map((r) => Math.max(1, measureLineWidth(r, wantPx)));
+        // Han/kana/Hangul flow character-by-character, so an over-wide phrase
+        // of those never vetoes the font — it just consumes more lines.
+        const cjk = parts.map((p) => /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/u.test(p));
 
         // Widths scale linearly with the font, so one pass predicts the layout.
-        const pack = (fs: number) => {
+        // Over-wide CJK phrases free-wrap across lines (the old behaviour) and
+        // only the running line count can fail the cap — the font shrinks when
+        // and only when the block would exceed maxLines, never to keep every
+        // phrase unsplit. Non-CJK phrases keep the old veto (a latin word must
+        // not be chopped, so the floor still has to fit it on one line).
+        // `starts` records the parts that begin a new line (hard-break spots).
+        const pack = (fs: number, starts: number[] | null) => {
             const scale = fs / wantPx;
             let lines = 1;
             let cur = 0;
             for (let i = 0; i < parts.length; i++) {
                 const w = pw[i] * scale;
-                if (w > availW + 0.5) return null; // one phrase never fits
                 const gap = cur > 0 ? rw[i - 1] * scale : 0;
-                if (cur + gap + w > availW) { lines += 1; cur = w; } else cur += gap + w;
+                if (cur === 0) {
+                    if (w > availW + 0.5) {
+                        if (!cjk[i]) return null;
+                        const n = Math.ceil(w / availW);
+                        lines += n - 1;
+                        cur = w - (n - 1) * availW;
+                    } else {
+                        cur = w;
+                    }
+                    continue;
+                }
+                if (cur + gap + w <= availW + 0.5) { cur += gap + w; continue; }
+                if (w <= availW + 0.5) { lines += 1; if (starts) starts.push(i); cur = w; continue; }
+                if (!cjk[i]) return null;
+                // Over-wide CJK phrase: fills the remainder of the current
+                // line, then wraps whole lines internally.
+                const spare = Math.max(0, availW - cur - gap);
+                if (spare <= 0.5 && starts) starts.push(i);
+                const rest = w - spare;
+                const extra = Math.ceil(rest / availW);
+                lines += extra;
+                cur = rest - (extra - 1) * availW;
             }
             return lines <= maxLines ? lines : null;
         };
-        if (pack(minPx) === null) return null;
+        if (pack(minPx, null) === null) return null;
         let fs = minPx;
         let hi = wantPx;
         for (let i = 0; i < 14; i++) {
             const mid = (fs + hi) / 2;
-            if (pack(mid) !== null) fs = mid; else hi = mid;
+            if (pack(mid, null) !== null) fs = mid; else hi = mid;
         }
 
         // Re-run the pack at the chosen size to learn where the lines start.
-        const scale = fs / wantPx;
         const lineStarts: number[] = [];
-        let cur = 0;
-        for (let i = 0; i < parts.length; i++) {
-            const w = pw[i] * scale;
-            const gap = cur > 0 ? rw[i - 1] * scale : 0;
-            if (cur + gap + w > availW) { lineStarts.push(i); cur = w; } else cur += gap + w;
-        }
+        pack(fs, lineStarts);
 
         // Map phrase runs onto the token spans: the k-th all-whitespace span
         // run sits between part k-1 and part k. Drop stale <br>s from a
@@ -1134,8 +1158,10 @@ const mountWaveLight = (container: HTMLElement, getProps: () => VisualizerShared
         // Verify against the PLANNED line count, not the cap: if the DOM wraps
         // more than planned (canvas metrics run a hair narrow for bold CJK),
         // the fit loop shrinks the font until every hard-broken line holds.
+        // Verify against the line CAP, not the planned count: a line that
+        // stays within the cap never shrinks, however the DOM wraps it.
         const heroPx = packed
-            ? fitElementLines(lineEl, packed.fs, width * 0.86, packed.lines, Math.round(heroMin * 0.7), 1.3, text)
+            ? fitElementLines(lineEl, packed.fs, width * 0.86, wrapLines, heroMin, 1.3, text)
             : fitElementLines(lineEl, heroBasePx, width * 0.86, heroLines, heroMin, 1.3, text);
 
         keywordEl.textContent = keyword;

@@ -1,1 +1,0 @@
-export{BitmapFont}from"./lib-CQfZEK13.js";
